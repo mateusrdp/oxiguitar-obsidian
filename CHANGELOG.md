@@ -11,6 +11,8 @@ follows [Semantic Versioning](https://semver.org/).
 - `musicxml` code blocks, with MusicXML itself in them or the path of a file relative to the note, compressed (`.mxl`) or not (`.musicxml`, `.xml`). Notes that come without strings and frets are fingered, as OxiGuitar does.
 - Bars that OxiGuitar copied as MusicXML are a whole code block: paste them into a note and they show, alone, with nothing to type around them.
 - `alphatex` code blocks: music written in the note itself, as alphaTex, with every track that is in the block. A mistake is shown with its line and column. The idea is from [Tab Flow](https://github.com/LIUBINfighter/Obsidian-Tab-Flow), and alphaTex from [alphaTab](https://alphatab.net).
+- `abc` code blocks: a tune written in the note itself, in [ABC notation](https://abcnotation.com), or the path of an `.abc` file. A songbook shows its first song. `.abc` files show in `oxiguitar` blocks too.
+- **Bars or beats copied from OxiGuitar as ABC are pasted with Ctrl+V**: they go into an `abc` block by themselves, in lists, quotes and callouts too, and show as those bars or beats alone.
 - Bars that OxiGuitar copied as alphaTex show as those bars alone: no title, tuning, tempo, chord diagrams or bar numbers around them.
 
 ## [1.0.1] - 2026-12-29

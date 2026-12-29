@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors
 
-//! The Obsidian plugin's renderer: reads a Guitar Pro 7 or 8 file, MusicXML
-//! or alphaTex with OxiGuitar's readers and engraves it with OxiGuitar's
-//! engraver, so a tab in a note looks as it does in OxiGuitar. Compiled to WebAssembly and run in
-//! a worker (`src/worker.ts`); an ordinary Rust library for the tests.
+//! The Obsidian plugin's renderer: reads a Guitar Pro 7 or 8 file, MusicXML,
+//! ABC or alphaTex with OxiGuitar's readers and engraves it with OxiGuitar's
+//! engraver, so a tab in a note looks as it does in OxiGuitar. Compiled to
+//! WebAssembly and run in a worker (`src/worker.ts`); an ordinary Rust library
+//! for the tests.
 
 use oxiguitar_display::{FontSet, fonts::BRAVURA_METADATA, smufl::Metadata};
 use oxiguitar_model::Score;
@@ -37,12 +38,17 @@ pub struct Tab {
 #[derive(Debug)]
 pub struct Song {
     score: Score,
-    /// It is written in the note, and not in a file.
+    /// It is written in the note, so its tracks were chosen by who wrote it.
     in_note: bool,
-    /// It asks not to show its tunings.
-    hides_tuning: bool,
-    /// It asks not to show the numbers of its bars.
-    hides_bar_numbers: bool,
+    hidden: Hidden,
+}
+
+/// What a song asks not to be shown, beside its tempo.
+#[derive(Clone, Copy, Debug, Default)]
+struct Hidden {
+    /// Its tunings and chord diagrams, where nothing else is in the header.
+    tuning: bool,
+    bar_numbers: bool,
 }
 
 #[wasm_bindgen]
@@ -53,8 +59,7 @@ impl Song {
             .map(|file| Song {
                 score: file.score,
                 in_note: false,
-                hides_tuning: false,
-                hides_bar_numbers: false,
+                hidden: Hidden::default(),
             })
             .map_err(|e| e.to_string())
     }
@@ -73,8 +78,10 @@ impl Song {
         Ok(Song {
             score: song.score,
             in_note: false,
-            hides_tuning: false,
-            hides_bar_numbers: song.hidden.bar_numbers,
+            hidden: Hidden {
+                tuning: false,
+                bar_numbers: song.hidden.bar_numbers,
+            },
         })
     }
 
@@ -86,8 +93,11 @@ impl Song {
         let song = Song::read_musicxml(format!("\u{feff}{text}").as_bytes())?;
         Ok(Song {
             in_note: true,
-            // MusicXML gives strings a tuning and has no word for showing it.
-            hides_tuning: true,
+            hidden: Hidden {
+                // MusicXML gives strings a tuning and has no word for showing it.
+                tuning: true,
+                ..song.hidden
+            },
             ..song
         })
     }
@@ -103,14 +113,46 @@ impl Song {
         Ok(Song {
             score: song.score,
             in_note: true,
-            hides_tuning: song.hidden.tuning,
-            hides_bar_numbers: song.hidden.bar_numbers,
+            hidden: Hidden {
+                tuning: song.hidden.tuning,
+                bar_numbers: song.hidden.bar_numbers,
+            },
+        })
+    }
+
+    /// Reads a song written as ABC: the first, if the text has several.
+    #[wasm_bindgen(js_name = readAbc)]
+    pub fn read_abc(text: &str) -> Result<Song, String> {
+        let mut song = oxiguitar_abc::read(text, 0).map_err(|e| e.to_string())?;
+        // As OxiGuitar does when it opens a song: tunes seldom say on which
+        // string a note is.
+        oxiguitar_edit::finger_pitched(&mut song.score);
+        if song.hidden.tempo {
+            hide_tempo(&mut song.score);
+        }
+        Ok(Song {
+            score: song.score,
+            in_note: true,
+            hidden: Hidden {
+                // ABC has no word to show or hide a tuning.
+                tuning: true,
+                bar_numbers: song.hidden.bar_numbers,
+            },
+        })
+    }
+
+    /// Reads the bytes of an ABC file: its first song.
+    #[wasm_bindgen(js_name = readAbcFile)]
+    pub fn read_abc_file(data: &[u8]) -> Result<Song, String> {
+        Ok(Song {
+            in_note: false,
+            ..Song::read_abc(&oxiguitar_abc::decode(data))?
         })
     }
 }
 
-/// The engraver marks the tempo a song starts in, and has no choice for it, but
-/// passes over one that is no tempo.
+/// The engraver marks the tempo a song starts in, and has no choice for it,
+/// but passes over one that is no tempo.
 fn hide_tempo(score: &mut Score) {
     score.initial_tempo = 0.0;
 }

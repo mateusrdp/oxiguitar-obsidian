@@ -21,8 +21,12 @@ The `browser` stage runs the built plugin inside a note with headings, paragraph
 | Notes without frets | Get a string and a fret, as in OxiGuitar. | `musicxml_without_frets_is_fingered` |
 | Bars pasted from OxiGuitar | "Copy as MusicXML" is a whole code block: pasted, it is those bars and nothing else, whatever the settings. | `bars_copied_as_musicxml_are_shown_alone`, `stage:browser` |
 | alphaTex in the note | An `alphatex` code block is drawn as a file is, with every track that is written in it; a mistake has its line and column. | `alphatex_looks_as_in_oxiguitar`, `a_mistake_in_alphatex_has_its_place`, `stage:browser` |
+| ABC in the note | An `abc` code block with a tune in it is drawn as OxiGuitar opens it, with every voice and with its frets; notes without a title or a tempo show neither. | `abc_looks_as_in_oxiguitar`, `an_abc_file_follows_the_track_settings_and_a_note_does_not`, `stage:browser` |
+| ABC files | An `abc` or `oxiguitar` block names an `.abc` file relative to the note, and follows it as it does a `.gp` file. A songbook shows its first song. | `abc_looks_as_in_oxiguitar`, `an_abc_file_follows_the_track_settings_and_a_note_does_not`, `stage:browser` |
+| Pasting from OxiGuitar | What OxiGuitar copied as ABC becomes an `abc` block of its own when it is pasted, in lists, quotes and callouts too; inside a code block, and any other text, it is pasted as always. | `stage:browser` |
+| Bars and beats copied as ABC | They are those bars or beats and nothing else, whatever the settings: no header, tuning, tempo or bar numbers. | `copied_abc_is_shown_alone`, `stage:browser` |
 | Bars copied as alphaTex | Pasted into an `alphatex` block they are those bars and nothing else, whatever the settings: no header, tuning, chord diagrams, tempo or bar numbers. | `copied_bars_are_shown_alone`, `stage:browser` |
-| Beside other plugins | Where another plugin has the `alphatex` or `musicxml` blocks already, it keeps them and all others still show. | `stage:browser` |
+| Beside other plugins | Where another plugin has the `musicxml`, `alphatex` or `abc` blocks already, it keeps them and all others still show. | `stage:browser` |
 | Follows the file | Shows a song when it arrives, changes or goes, and leaves the other tabs alone. | `stage:browser` |
 | In a window of its own | A tab moved to a pop-out window goes on following its width there; the settings list the fonts of the notes' window. | `stage:browser` |
 | Follows the width and the theme | New bars to a line without reading the file again; new colours without drawing again. | `layouts_fit_the_note`, `stage:browser` |

@@ -17,6 +17,8 @@ const COPIED = readFileSync("fixtures/copied-bars.atex", "utf8");
 const PASTED = readFileSync("fixtures/copied-bars.md", "utf8");
 const MUSICXML = read("fixtures/three-parts.musicxml");
 const COMPRESSED = read("fixtures/three-parts.mxl");
+const TUNES = readFileSync("fixtures/tunes.abc", "utf8");
+const COPIED_ABC = readFileSync("fixtures/copied-beats.abc", "utf8");
 const PROGRAM = readFileSync("main.js", "utf8");
 
 // Obsidian's variables and the shapes of what stands around a code block.
@@ -72,16 +74,15 @@ const show = (page: Page, source: string, note = "Songs/Practice.md", place = "#
 		[note, source, place] as const,
 	);
 
-const showIn = (page: Page, language: string, source: string, place = "#here") =>
+const showIn = (language: string) => (page: Page, source: string, place = "#here") =>
 	page.evaluate(
-		([language, source, place]) =>
+		([source, place, language]) =>
 			(window as any).showBlock("Songs/Practice.md", source, place, language),
-		[language, source, place] as const,
+		[source, place, language] as const,
 	);
-const showAlphatex = (page: Page, source: string, place?: string) =>
-	showIn(page, "alphatex", source, place);
-const showMusicxml = (page: Page, source: string, place?: string) =>
-	showIn(page, "musicxml", source, place);
+const showAlphatex = showIn("alphatex");
+const showAbc = showIn("abc");
+const showMusicxml = showIn("musicxml");
 
 const put = (page: Page, path: string, file: string) =>
 	page.evaluate(([path, file]) => (window as any).vault.put(path, file), [path, file] as const);
@@ -220,7 +221,7 @@ test("says what is wrong", async ({ page }) => {
 	for (const wrong of ["", "a.gp\nb.gp", "../../outside.gp"]) {
 		await page.evaluate(() => (window as any).closeBlock());
 		await show(page, wrong);
-		await expect(message).toContainText("one .gp file");
+		await expect(message).toContainText("one .gp or .abc file");
 	}
 	await page.evaluate(() => (window as any).vault.put("Songs/text.gp", btoa("not a song")));
 	await page.evaluate(() => (window as any).closeBlock());
@@ -278,12 +279,107 @@ test("says where alphaTex is wrong", async ({ page }) => {
 	await expect(message).toContainText("Write alphaTex here");
 });
 
+test("shows ABC written in the note", async ({ page }) => {
+	await start(page);
+	await showAbc(page, "K:G\nGABc dedB | dedB dedB | c2 ec B2 dB | A4 G4 |]\n");
+	await expect(strips(page).first()).toBeVisible();
+	// No title, so no header: only the music.
+	await expect(page.locator(".oxiguitar svg text")).toHaveCount(0);
+	await showAbc(page, TUNES, "#in-callout");
+	await expect(text(page, "The Folded Corner")).toBeVisible();
+	// A songbook shows its first song.
+	await expect(text(page, "Ink on Both Hands")).toHaveCount(0);
+	expect(await page.evaluate(() => (window as any).vault.reads)).toBe(0);
+	expect(page.workers()).toHaveLength(1);
+	expect(await wide(page)).toBe(false);
+	await page.screenshot({
+		path: `target/screens/${test.info().project.name}-abc.png`,
+		fullPage: true,
+	});
+});
+
+test("shows an ABC file named by its path, and follows it", async ({ page }) => {
+	await start(page);
+	const put = (path: string, words: string) =>
+		page.evaluate(
+			([path, song]) => (window as any).vault.put(path, song),
+			[path, Buffer.from(words, "utf8").toString("base64")] as const,
+		);
+	await put("Songs/Tabs/my tunes.abc", TUNES);
+	const folded = text(page, "The Folded Corner");
+	for (const show of [showAbc, showIn("oxiguitar")]) {
+		await show(page, "Tabs/my tunes.abc\n");
+		await expect(folded).toBeVisible();
+		await page.evaluate(() => (window as any).closeBlock());
+	}
+	await showAbc(page, "Tabs/my tunes.abc");
+	await put("Songs/Tabs/my tunes.abc", TUNES.replace("The Folded Corner", "The Torn Page"));
+	await expect(text(page, "The Torn Page")).toBeVisible();
+	await expect(folded).toHaveCount(0);
+	await page.evaluate(() => (window as any).vault.remove("Songs/Tabs/my tunes.abc"));
+	const message = page.locator(".oxiguitar-message");
+	await expect(message).toHaveText("Songs/Tabs/my tunes.abc is not in this vault.");
+	// Music that ends like a file's name is music.
+	await page.evaluate(() => (window as any).closeBlock());
+	await showAbc(page, "K:C\nCDE | F.a.b.c");
+	await expect(strips(page).first()).toBeVisible();
+	await page.evaluate(() => (window as any).closeBlock());
+	await showAbc(page, "\n");
+	await expect(message).toContainText("Write ABC here");
+});
+
+test("shows beats copied from OxiGuitar as ABC and nothing else", async ({ page }) => {
+	await start(page);
+	await showAbc(page, COPIED_ABC);
+	await expect(strips(page)).toHaveCount(1);
+	await expect(page.locator(".oxiguitar svg text")).toHaveCount(0);
+	await page.locator(".oxiguitar").screenshot({
+		path: `target/screens/${test.info().project.name}-copied-abc.png`,
+	});
+});
+
+test("pastes ABC copied from OxiGuitar as a code block", async ({ page }) => {
+	await start(page);
+	const paste = (text: string, copied = COPIED_ABC) =>
+		page.evaluate(([text, copied]) => (window as any).paste(text, copied), [text, copied] as const);
+	const block = (prefix = "") =>
+		["```abc", ...COPIED_ABC.trimEnd().split("\n"), "```", ""].join(`\n${prefix}`);
+	for (const [text, pasted] of [
+		["|", `${block()}|`],
+		["Before\n|\nAfter", `Before\n${block()}|\nAfter`],
+		// In the middle of a line, on lines of its own.
+		["Slow, | then fast", `Slow, \n${block()}| then fast`],
+		// Whatever is selected gives way.
+		["Before\n|old\nlines|", `Before\n${block()}|`],
+		// Part of the quote, the callout or the list item it is in.
+		["> [!tip] Third finger\n> |", `> [!tip] Third finger\n> ${block("> ")}|`],
+		["> Like this:|", `> Like this:\n> ${block("> ")}|`],
+		["- Scales|", `- Scales\n  ${block("  ")}|`],
+		["  12. Scales|", `  12. Scales\n      ${block("      ")}|`],
+		["- |", `- ${block("  ")}|`],
+		// After a code block, and after code within a line.
+		["```\ncode\n```\n|", `\`\`\`\ncode\n\`\`\`\n${block()}|`],
+		["``` a ``` b\n|", `\`\`\` a \`\`\` b\n${block()}|`],
+		// Into a code block that is there, as it is.
+		["```abc\n|\n```", `\`\`\`abc\n${COPIED_ABC}|\n\`\`\``],
+		["> ~~~~ js\n> ~~~\n> |", `> ~~~~ js\n> ~~~\n> ${COPIED_ABC}|`],
+	] as const) {
+		expect(await paste(text), text).toBe(pasted);
+	}
+	// From Windows, where a line of the clipboard may end in two characters.
+	expect(await paste("|", COPIED_ABC.replaceAll("\n", "\r\n"))).toBe(`${block()}|`);
+	// Other ABC, and other text, is Obsidian's to paste.
+	for (const other of [TUNES, "I play OxiGuitar ABC tunes", "```abc\nabc\n```"]) {
+		expect(await paste("a |b", other)).toBe(`a ${other}|b`);
+	}
+});
+
 test("shows bars pasted from OxiGuitar as MusicXML and nothing else", async ({ page }) => {
 	await start(page);
 	// The clipboard is one whole code block, so a paste needs nothing around it.
 	const [, language, source, after] = /^```(\w+)\n([^]*?)\n```\n([^]*)$/.exec(PASTED) ?? [];
 	expect([language, after]).toEqual(["musicxml", ""]);
-	await showIn(page, language ?? "", source ?? "");
+	await showIn(language ?? "")(page, source ?? "");
 	await expect(strips(page).first()).toBeVisible();
 	// The section that starts there is the song's own mark on these bars.
 	await expect(page.locator(".oxiguitar svg text")).toHaveText(["Verse"]);
@@ -341,10 +437,10 @@ test("says what is wrong with MusicXML", async ({ page }) => {
 });
 
 test("leaves a language to a plugin that has it already", async ({ page }) => {
-	await page.addInitScript(() => ((window as any).taken = new Set(["musicxml"])));
+	await page.addInitScript(() => ((window as any).taken = new Set(["musicxml", "alphatex"])));
 	await start(page);
-	await showAlphatex(page, ALPHATEX);
-	await expect(text(page, "Warm-up")).toBeVisible();
+	await showAbc(page, TUNES);
+	await expect(text(page, "The Folded Corner")).toBeVisible();
 	await show(page, "Tabs/song.gp", "Songs/Practice.md", "#at-end");
 	await expect(text(page, "OxiGuitar Test Song")).toBeVisible();
 });

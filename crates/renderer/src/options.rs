@@ -173,10 +173,11 @@ impl Settings {
             .filter_map(|i| Some((*i, self.notation(score.tracks.get(*i)?))))
             .collect();
         // The header is also where the tunings are.
-        options.header = self.header && !(song.hides_tuning && has_no_header(score));
+        let hidden = song.hidden;
+        options.header = self.header && !(hidden.tuning && has_no_header(score));
         options.dynamics = self.dynamics;
         options.bar_numbers = match self.bar_numbers {
-            _ if song.hides_bar_numbers => BarNumbers::None,
+            _ if hidden.bar_numbers => BarNumbers::None,
             BarNumbersChoice::All => BarNumbers::All,
             BarNumbersChoice::FirstOfRow => BarNumbers::FirstOfRow,
             BarNumbersChoice::None => BarNumbers::None,

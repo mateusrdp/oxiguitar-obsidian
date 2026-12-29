@@ -16,10 +16,12 @@ const READABLE_WIDTH = 700;
 /** Where a tab's song is: in a file of the vault, or in the note. */
 export type Source = { language: Language } & ({ path: string } | { text: string });
 
+/** What a song in the note is called when something is wrong with it. */
 const NAMES: Record<Language, string> = {
-	"guitar-pro": "Guitar Pro",
+	gp: "Guitar Pro",
 	musicxml: "MusicXML",
 	alphatex: "alphaTex",
+	abc: "ABC",
 };
 
 /** One code block's tab. */
@@ -115,7 +117,8 @@ export class TabView extends MarkdownRenderChild {
 			try {
 				await this.draw();
 			} catch (error) {
-				const what = "path" in this.source ? this.source.path : NAMES[this.source.language];
+				const { source } = this;
+				const what = "path" in source ? source.path : NAMES[source.language];
 				this.say(`${what}: ${error instanceof Error ? error.message : String(error)}`);
 			}
 		}
@@ -140,12 +143,13 @@ export class TabView extends MarkdownRenderChild {
 
 	/** The song as it is written, or null once the tab says that it isn't there. */
 	private async read(): Promise<Written | null> {
-		const { language } = this.source;
-		if ("text" in this.source) return { language, data: this.source.text };
+		const { source } = this;
+		const { language } = source;
+		if ("text" in source) return { language, data: source.text };
 		const { vault } = this.plugin.app;
-		const file = vault.getFileByPath(this.source.path);
+		const file = vault.getFileByPath(source.path);
 		if (!file) {
-			this.say(`${this.source.path} is not in this vault.`);
+			this.say(`${source.path} is not in this vault.`);
 			return null;
 		}
 		return { language, data: await vault.readBinary(file) };

@@ -2,13 +2,18 @@
 // Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors
 
 import { type MarkdownPostProcessorContext, Plugin } from "obsidian";
-import { resolvePath } from "./paths";
+import { pasteAbc } from "./paste";
+import { isAbcPath, resolvePath } from "./paths";
 import { Renderer } from "./renderer";
 import { DEFAULT_SETTINGS, merge, type Settings } from "./settings";
 import { OxiGuitarSettingTab } from "./settings-tab";
 import { type Source, TabView } from "./view";
 
-type Show = Parameters<Plugin["registerMarkdownCodeBlockProcessor"]>[1];
+type Handler = (
+	source: string,
+	el: HTMLElement,
+	context: MarkdownPostProcessorContext,
+) => Promise<void>;
 
 export default class OxiGuitarPlugin extends Plugin {
 	override settings: Settings = DEFAULT_SETTINGS;
@@ -18,14 +23,12 @@ export default class OxiGuitarPlugin extends Plugin {
 	override async onload(): Promise<void> {
 		this.settings = merge(DEFAULT_SETTINGS, await this.loadData());
 		this.registerMarkdownCodeBlockProcessor("oxiguitar", (source, el, context) =>
-			this.showGuitarPro(source, el, context),
+			this.showFile(source, el, context),
 		);
-		this.showUnlessTaken("musicxml", (source, el, context) =>
-			this.showMusicxml(source, el, context),
-		);
-		this.showUnlessTaken("alphatex", (source, el, context) =>
-			this.showAlphatex(source, el, context),
-		);
+		this.addLanguage("musicxml", (source, el, context) => this.showMusicxml(source, el, context));
+		this.addLanguage("alphatex", (source, el, context) => this.showAlphatex(source, el, context));
+		this.addLanguage("abc", (source, el, context) => this.showAbc(source, el, context));
+		this.registerEvent(this.app.workspace.on("editor-paste", pasteAbc));
 		this.addSettingTab(new OxiGuitarSettingTab(this.app, this));
 		this.register(() => this.renderer.stop());
 	}
@@ -41,32 +44,24 @@ export default class OxiGuitarPlugin extends Plugin {
 	 * Obsidian lets one plugin have a language. Where another one draws this
 	 * one already, its blocks are its own and all others still ours.
 	 */
-	private showUnlessTaken(language: string, show: Show): void {
+	private addLanguage(language: string, handler: Handler): void {
 		try {
-			this.registerMarkdownCodeBlockProcessor(language, show);
+			this.registerMarkdownCodeBlockProcessor(language, handler);
 		} catch {
-			// Taken.
+			// Another plugin has it.
 		}
 	}
 
-	private async showGuitarPro(
-		source: string,
-		el: HTMLElement,
-		context: MarkdownPostProcessorContext,
-	): Promise<void> {
+	private async showFile(...[source, el, context]: Parameters<Handler>): Promise<void> {
 		const path = onePath(source, context);
 		if (path === null) {
-			say(el, "Write the path of one .gp file here, relative to this note.");
+			say(el, "Write the path of one .gp or .abc file here, relative to this note.");
 			return;
 		}
-		await this.show({ language: "guitar-pro", path }, el, context);
+		await this.show({ language: isAbcPath(path) ? "abc" : "gp", path }, el, context);
 	}
 
-	private async showMusicxml(
-		source: string,
-		el: HTMLElement,
-		context: MarkdownPostProcessorContext,
-	): Promise<void> {
+	private async showMusicxml(...[source, el, context]: Parameters<Handler>): Promise<void> {
 		const language = "musicxml";
 		const text = source.trim();
 		// XML starts with this, and no path does.
@@ -85,16 +80,21 @@ export default class OxiGuitarPlugin extends Plugin {
 		await this.show({ language, path }, el, context);
 	}
 
-	private async showAlphatex(
-		source: string,
-		el: HTMLElement,
-		context: MarkdownPostProcessorContext,
-	): Promise<void> {
+	private async showAlphatex(...[source, el, context]: Parameters<Handler>): Promise<void> {
 		if (source.trim() === "") {
 			say(el, "Write alphaTex here, such as 3.3 5.3 7.3 5.3");
 			return;
 		}
 		await this.show({ language: "alphatex", text: source }, el, context);
+	}
+
+	private async showAbc(...[source, el, context]: Parameters<Handler>): Promise<void> {
+		if (source.trim() === "") {
+			say(el, "Write ABC here, such as GABc dedB, or the path of an .abc file, relative to this note.");
+			return;
+		}
+		if (isAbcPath(source)) await this.showFile(source, el, context);
+		else await this.show({ language: "abc", text: source }, el, context);
 	}
 
 	/**

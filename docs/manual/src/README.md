@@ -1,6 +1,6 @@
 # OxiGuitar for Obsidian
 
-This plugin shows Guitar Pro tabs and MusicXML in your [Obsidian](https://obsidian.md) notes. Write the name of a file in a code block, or the music itself as MusicXML or alphaTex, and the tab stands there among the rest of your note: under a heading, in a list, in a callout.
+This plugin shows Guitar Pro tabs, MusicXML and ABC tunes in your [Obsidian](https://obsidian.md) notes. Write the name of a file in a code block, or the music itself as MusicXML, ABC or alphaTex, and the tab stands there among the rest of your note: under a heading, in a list, in a callout.
 
 It draws with the same code as [OxiGuitar](https://github.com/mateusrdp/oxiguitar), so a tab looks the same in both. It is made for reading on tablets.
 

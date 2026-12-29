@@ -4,11 +4,14 @@
 // What the window and the worker say to each other, and what the renderer
 // answers (the Rust types `Tab`, `Sheet`, `Strip`, `Layer` and `Text`).
 
-/** What a song can be written in. */
-export type Language = "guitar-pro" | "musicxml" | "alphatex";
+/** What a song is written in: "gp" is a Guitar Pro 7 or 8 file. */
+export type Language = "gp" | "musicxml" | "alphatex" | "abc";
 
 /** A song as it is written: a file's bytes, or text in the note. */
-export type Written = { language: Language; data: ArrayBuffer | string };
+export interface Written {
+	language: Language;
+	data: ArrayBuffer | string;
+}
 
 /** To the worker. Every request is answered, in order. */
 export type Request =

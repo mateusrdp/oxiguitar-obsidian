@@ -26,6 +26,7 @@ oxiguitar-layout = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0
 oxiguitar-model = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
 oxiguitar-render = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
 oxiguitar-formats = { git = "https://github.com/mateusrdp/oxiguitar-guitarpro", tag = "v1.0.0", default-features = false }
+oxiguitar-abc = { git = "https://github.com/mateusrdp/oxiguitar-abc", tag = "v1.0.0" }
 oxiguitar-alphatex = { git = "https://github.com/mateusrdp/oxiguitar-alphatex", tag = "v1.0.0" }
 # The plugin itself, without the feature that makes it one: its reader is not a
 # library of its own, and what this program doesn't call isn't in the module.
