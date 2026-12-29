@@ -20,12 +20,17 @@ export class Engraver {
 }
 
 /**
- * A song read from a file.
+ * A song, read.
  */
 export class Song {
     private constructor();
     free(): void;
     [Symbol.dispose](): void;
+    /**
+     * Reads a song written as alphaTex; the error says where in the text it
+     * is.
+     */
+    static readAlphatex(text: string): Song;
     /**
      * Reads a file's bytes; the error is a sentence for the reader.
      */
@@ -41,6 +46,7 @@ export interface InitOutput {
     readonly engraver_engrave: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly engraver_new: () => [number, number, number];
     readonly song_read: (a: number, b: number) => [number, number, number];
+    readonly song_readAlphatex: (a: number, b: number) => [number, number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;

@@ -450,6 +450,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxiguitar-alphatex"
+version = "1.0.0"
+source = "git+https://github.com/mateusrdp/oxiguitar-alphatex?tag=v1.0.0#ef8d7ae2840a5c33a2e48b0c3785959e368f4b33"
+dependencies = [
+ "oxiguitar-model",
+]
+
+[[package]]
 name = "oxiguitar-display"
 version = "1.0.0"
 source = "git+https://github.com/mateusrdp/oxiguitar?tag=v1.0.0#1c6e60faf39e8c0870e91e22240bfe31c48b525e"
@@ -494,6 +502,7 @@ dependencies = [
 name = "oxiguitar-obsidian-renderer"
 version = "1.0.1"
 dependencies = [
+ "oxiguitar-alphatex",
  "oxiguitar-display",
  "oxiguitar-formats",
  "oxiguitar-layout",
