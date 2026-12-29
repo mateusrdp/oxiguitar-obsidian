@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors
 
-//! The Obsidian plugin's renderer: reads a Guitar Pro 7 or 8 file, alphaTex
-//! or ABC with OxiGuitar's readers and engraves it with OxiGuitar's engraver,
-//! so a tab in a note looks as it does in OxiGuitar. Compiled to WebAssembly
-//! and run in a worker (`src/worker.ts`); an ordinary Rust library for the
-//! tests.
+//! The Obsidian plugin's renderer: reads a Guitar Pro 7 or 8 file, MusicXML,
+//! ABC or alphaTex with OxiGuitar's readers and engraves it with OxiGuitar's
+//! engraver, so a tab in a note looks as it does in OxiGuitar. Compiled to
+//! WebAssembly and run in a worker (`src/worker.ts`); an ordinary Rust library
+//! for the tests.
 
 use oxiguitar_display::{FontSet, fonts::BRAVURA_METADATA, smufl::Metadata};
 use oxiguitar_model::Score;
@@ -62,6 +62,44 @@ impl Song {
                 hidden: Hidden::default(),
             })
             .map_err(|e| e.to_string())
+    }
+
+    /// Reads the bytes of a MusicXML file, compressed or not.
+    #[wasm_bindgen(js_name = readMusicxml)]
+    pub fn read_musicxml(data: &[u8]) -> Result<Song, String> {
+        let mut song = oxiguitar_musicxml_plugin::read_score(data).map_err(|e| e.message)?;
+        // As OxiGuitar does when it opens one: most programs write notes and
+        // no strings or frets.
+        oxiguitar_edit::finger_pitched(&mut song.score);
+        oxiguitar_edit::plain_spellings(&mut song.score);
+        if song.hidden.tempo {
+            hide_tempo(&mut song.score);
+        }
+        Ok(Song {
+            score: song.score,
+            in_note: false,
+            hidden: Hidden {
+                tuning: false,
+                bar_numbers: song.hidden.bar_numbers,
+            },
+        })
+    }
+
+    /// Reads a song written in the note as MusicXML.
+    #[wasm_bindgen(js_name = readMusicxmlText)]
+    pub fn read_musicxml_text(text: &str) -> Result<Song, String> {
+        // The mark of UTF-8, which this is, whatever encoding the first line
+        // names: that was the file's it was copied from.
+        let song = Song::read_musicxml(format!("\u{feff}{text}").as_bytes())?;
+        Ok(Song {
+            in_note: true,
+            hidden: Hidden {
+                // MusicXML gives strings a tuning and has no word for showing it.
+                tuning: true,
+                ..song.hidden
+            },
+            ..song
+        })
     }
 
     /// Reads a song written as alphaTex; the error says where in the text it

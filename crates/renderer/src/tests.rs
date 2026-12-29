@@ -200,13 +200,12 @@ fn every_layout_looks_as_in_oxiguitar() {
 fn every_corpus_file_looks_as_in_oxiguitar() {
     let corpus = repository().join("corpus/files");
     corpus::check("renderer", &corpus, |path, data| {
-        if path
-            .extension()
-            .is_none_or(|e| !e.eq_ignore_ascii_case("gp"))
-        {
-            return Ok(corpus::Outcome::NotTaken);
-        }
-        let song = Song::read(data)?;
+        let extension = path.extension().unwrap_or_default().to_ascii_lowercase();
+        let song = match extension.to_str() {
+            Some("gp") => Song::read(data)?,
+            Some("musicxml" | "mxl") => Song::read_musicxml(data)?,
+            _ => return Ok(corpus::Outcome::NotTaken),
+        };
         let mut engraver = Engraver::new()?;
         for layout in LAYOUTS {
             let settings = without_fields(settings(layout, Tracks::AllTab));
@@ -433,6 +432,138 @@ fn copied_bars_are_shown_alone() {
         assert_eq!(engrave(&cut).pages, engrave(copy.score()).pages, "{name}");
         let share = difference(&mut engraver, &copy, &shown).unwrap();
         assert!(share < SAME_PICTURE, "{name}: {share}");
+    }
+}
+
+/// A file, compressed and not, and the same text in the note.
+#[test]
+fn musicxml_looks_as_in_oxiguitar() {
+    let read = |name| std::fs::read(repository().join("fixtures").join(name)).unwrap();
+    let plain = read("three-parts.musicxml");
+    let song = Song::read_musicxml(&plain).unwrap();
+    let compressed = Song::read_musicxml(&read("three-parts.mxl")).unwrap();
+    assert_eq!(song.score(), compressed.score());
+    let in_note = Song::read_musicxml_text(std::str::from_utf8(&plain).unwrap()).unwrap();
+    assert_eq!(song.score(), in_note.score());
+
+    let mut engraver = Engraver::new().unwrap();
+    for layout in LAYOUTS {
+        let settings = without_fields(settings(layout, Tracks::All));
+        let share = difference(&mut engraver, &song, &settings).unwrap();
+        assert!(share < SAME_PICTURE, "{layout:?}: {share}");
+    }
+    // Of a file the settings pick the tracks; in the note all are meant.
+    let shown = settings(LayoutChoice::Vertical, Tracks::FirstTab);
+    assert_eq!(shown.options(&song, WIDTH).0.tracks, [0]);
+    assert_eq!(shown.options(&in_note, WIDTH).0.tracks, [0, 1, 2]);
+    // With a title there is a header, in the note as in a file.
+    for song in [&song, &in_note] {
+        assert_eq!(
+            engraver.engrave(song, &shown, WIDTH).label,
+            "OxiGuitar Test Song"
+        );
+        assert!(shown.options(song, WIDTH).0.header);
+    }
+}
+
+/// OxiGuitar's "Copy as MusicXML", as it comes out of the code block it is
+/// pasted as: the copied bars of every copied track, with the settings at their
+/// fullest, and nothing around them.
+#[test]
+fn bars_copied_as_musicxml_are_shown_alone() {
+    let mut engraver = Engraver::new().unwrap();
+    let shown = settings(LayoutChoice::Vertical, Tracks::FirstTab);
+    for (name, bars) in [
+        ("oxiguitar-test-song", 1..=2),
+        ("reference/eight-tracks", 1..=1),
+        ("reference/chord-names", 0..=0),
+        ("reference/drop-d-and-capo", 0..=0),
+        ("reference/page-breaks", 4..=20),
+    ] {
+        let whole = song(&repository().join(format!("fixtures/{name}.gp")));
+        let copied = oxiguitar_musicxml_plugin::Bars {
+            tracks: 0..=usize::MAX,
+            bars: bars.clone(),
+        };
+        let copy = Song::read_musicxml_text(&in_block(
+            "musicxml",
+            &copied.block(whole.score()).unwrap().text,
+        ))
+        .unwrap();
+        let (options, _) = shown.options(&copy, WIDTH);
+        assert!(!options.header, "{name}: no title, tuning or chord diagram");
+        assert_eq!(options.bar_numbers, BarNumbers::None, "{name}");
+        let tracks = whole.score().tracks.len();
+        assert_eq!(options.tracks, (0..tracks).collect::<Vec<_>>(), "{name}");
+        // Bars that begin with no tempo of their own don't get one.
+        let marked = *bars.start() == 0
+            || !whole.score().master_bars[*bars.start()]
+                .tempo_changes
+                .is_empty();
+        assert_eq!(copy.score().initial_tempo > 0.0, marked, "{name}");
+        // The song's strings and frets, wherever it shows them.
+        let there = oxiguitar_alphatex::excerpt(whole.score(), 0..=usize::MAX, bars);
+        assert_eq!(places(copy.score()), places(&there), "{name}");
+        let share = difference(&mut engraver, &copy, &shown).unwrap();
+        assert!(share < SAME_PICTURE, "{name}: {share}");
+        let tab = engraver.engrave(&copy, &shown, WIDTH);
+        assert!(texts(&tab).is_empty() && tab.label.is_empty(), "{name}");
+    }
+}
+
+/// What Markdown makes of a code block: its text, without the fences.
+fn in_block(language: &str, markdown: &str) -> String {
+    let inside = markdown.strip_prefix(&format!("```{language}\n")).unwrap();
+    let (text, after) = inside.split_once("\n```").unwrap();
+    assert_eq!(after, "\n", "nothing is left outside the block");
+    text.to_owned()
+}
+
+/// Where the notes of a score's tablatures are.
+fn places(score: &Score) -> Vec<oxiguitar_model::NotePlace> {
+    let staves = score.tracks.iter().flat_map(|t| &t.staves);
+    let tabs = staves.filter(|s| s.show_tablature);
+    let voices = tabs.flat_map(|s| &s.bars).flat_map(|b| &b.voices);
+    let beats = voices.flat_map(|v| &v.beats);
+    beats.flat_map(|b| &b.notes).map(|n| n.place).collect()
+}
+
+/// Most programs write a guitar's notes and no frets.
+#[test]
+fn musicxml_without_frets_is_fingered() {
+    let part = r#"<score-partwise version="4.0">
+        <part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list>
+        <part id="P1"><measure number="1">
+            <attributes><divisions>1</divisions><time><beats>1</beats><beat-type>4</beat-type></time></attributes>
+            <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
+        </measure></part></score-partwise>"#;
+    let song = Song::read_musicxml_text(part).unwrap();
+    let fretted =
+        |p: &oxiguitar_model::NotePlace| matches!(p, oxiguitar_model::NotePlace::Fretted { .. });
+    let places = places(song.score());
+    assert!(places.len() == 1 && places.iter().all(fretted));
+}
+
+/// The first line of a file may name an encoding, which its text in a note no
+/// longer has.
+#[test]
+fn musicxml_in_the_note_is_the_note_s_text() {
+    let file = std::fs::read_to_string(repository().join("fixtures/three-parts.musicxml")).unwrap();
+    let text = file
+        .replace("UTF-8", "ISO-8859-1")
+        .replace("OxiGuitar Test Song", "\u{c1}guas de mar\u{e7}o");
+    let song = Song::read_musicxml_text(&text).unwrap();
+    assert_eq!(song.score().info.title, "\u{c1}guas de mar\u{e7}o");
+}
+
+#[test]
+fn what_is_not_musicxml_is_refused_in_words() {
+    for wrong in ["<html></html>", "<score-partwise>", "<"] {
+        assert!(!Song::read_musicxml_text(wrong).unwrap_err().is_empty());
+    }
+    let whole = std::fs::read(repository().join("fixtures/three-parts.mxl")).unwrap();
+    for end in 0..whole.len() {
+        assert!(!Song::read_musicxml(&whole[..end]).unwrap_err().is_empty());
     }
 }
 

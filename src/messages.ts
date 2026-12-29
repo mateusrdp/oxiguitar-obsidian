@@ -5,7 +5,7 @@
 // answers (the Rust types `Tab`, `Sheet`, `Strip`, `Layer` and `Text`).
 
 /** What a song is written in: "gp" is a Guitar Pro 7 or 8 file. */
-export type Language = "gp" | "alphatex" | "abc";
+export type Language = "gp" | "musicxml" | "alphatex" | "abc";
 
 /** A song as it is written: a file's bytes, or text in the note. */
 export interface Written {

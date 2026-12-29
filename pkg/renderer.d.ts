@@ -40,6 +40,14 @@ export class Song {
      */
     static readAlphatex(text: string): Song;
     /**
+     * Reads a song written in the note as MusicXML.
+     */
+    static readMusicxmlText(text: string): Song;
+    /**
+     * Reads the bytes of a MusicXML file, compressed or not.
+     */
+    static readMusicxml(data: Uint8Array | number[]): Song;
+    /**
      * Reads a file's bytes; the error is a sentence for the reader.
      */
     static read(data: Uint8Array | number[]): Song;
@@ -57,6 +65,8 @@ export interface InitOutput {
     readonly song_readAbc: (a: number, b: number) => [number, number, number];
     readonly song_readAbcFile: (a: number, b: number) => [number, number, number];
     readonly song_readAlphatex: (a: number, b: number) => [number, number, number];
+    readonly song_readMusicxml: (a: number, b: number) => [number, number, number];
+    readonly song_readMusicxmlText: (a: number, b: number) => [number, number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;

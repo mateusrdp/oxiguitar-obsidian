@@ -25,6 +25,7 @@ export default class OxiGuitarPlugin extends Plugin {
 		this.registerMarkdownCodeBlockProcessor("oxiguitar", (source, el, context) =>
 			this.showFile(source, el, context),
 		);
+		this.addLanguage("musicxml", (source, el, context) => this.showMusicxml(source, el, context));
 		this.addLanguage("alphatex", (source, el, context) => this.showAlphatex(source, el, context));
 		this.addLanguage("abc", (source, el, context) => this.showAbc(source, el, context));
 		this.registerEvent(this.app.workspace.on("editor-paste", pasteAbc));
@@ -41,7 +42,7 @@ export default class OxiGuitarPlugin extends Plugin {
 
 	/**
 	 * Obsidian lets one plugin have a language. Where another one draws this
-	 * one already, its blocks are its own and the files still ours.
+	 * one already, its blocks are its own and all others still ours.
 	 */
 	private addLanguage(language: string, handler: Handler): void {
 		try {
@@ -52,13 +53,31 @@ export default class OxiGuitarPlugin extends Plugin {
 	}
 
 	private async showFile(...[source, el, context]: Parameters<Handler>): Promise<void> {
-		const written = source.trim();
-		const path = resolvePath(context.sourcePath, written);
-		if (written === "" || written.includes("\n") || path === null) {
+		const path = onePath(source, context);
+		if (path === null) {
 			say(el, "Write the path of one .gp or .abc file here, relative to this note.");
 			return;
 		}
 		await this.show({ language: isAbcPath(path) ? "abc" : "gp", path }, el, context);
+	}
+
+	private async showMusicxml(...[source, el, context]: Parameters<Handler>): Promise<void> {
+		const language = "musicxml";
+		const text = source.trim();
+		// XML starts with this, and no path does.
+		if (text.startsWith("<")) {
+			await this.show({ language, text }, el, context);
+			return;
+		}
+		const path = onePath(source, context);
+		if (path === null) {
+			say(
+				el,
+				"Paste MusicXML here, or write the path of one .musicxml or .mxl file, relative to this note.",
+			);
+			return;
+		}
+		await this.show({ language, path }, el, context);
 	}
 
 	private async showAlphatex(...[source, el, context]: Parameters<Handler>): Promise<void> {
@@ -93,6 +112,13 @@ export default class OxiGuitarPlugin extends Plugin {
 		context.addChild(view);
 		await view.refresh();
 	}
+}
+
+/** The file a block names, or null if it doesn't name one in the vault. */
+function onePath(source: string, context: MarkdownPostProcessorContext): string | null {
+	const written = source.trim();
+	if (written === "" || written.includes("\n")) return null;
+	return resolvePath(context.sourcePath, written);
 }
 
 function say(el: HTMLElement, text: string): void {

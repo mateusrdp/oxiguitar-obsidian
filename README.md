@@ -1,6 +1,6 @@
 # oxiguitar-obsidian
 
-Guitar Pro tabs, ABC tunes and alphaTex in your [Obsidian](https://obsidian.md) notes, drawn by [OxiGuitar](https://github.com/mateusrdp/oxiguitar), a free, open-source guitar tablature editor.
+Guitar Pro tabs, MusicXML, ABC tunes and alphaTex in your [Obsidian](https://obsidian.md) notes, drawn by [OxiGuitar](https://github.com/mateusrdp/oxiguitar), a free, open-source guitar tablature editor.
 
 ````markdown
 ```oxiguitar
@@ -9,6 +9,18 @@ filepath.gp
 ````
 
 ![A practice note with a heading, a paragraph and a tab under it, on a dark page](docs/images/note.png)
+
+Or paste bars straight from OxiGuitar. Select them, pick **Copy as MusicXML** (with its [MusicXML plugin](https://github.com/mateusrdp/oxiguitar-musicxml)), and paste into the note. There is nothing to type around them, and the note shows those bars and nothing else:
+
+![A practice note with three bars pasted from OxiGuitar, on a dark page](docs/images/musicxml.png)
+
+A `musicxml` block also names a file, compressed or not:
+
+````markdown
+```musicxml
+filepath.mxl
+```
+````
 
 Or write a tune in the note itself, in [ABC](https://abcnotation.com), or name an `.abc` file:
 
@@ -45,7 +57,7 @@ For everything a tablature can have, there is [alphaTex](https://alphatab.net/do
 - Tabs stand among the rest of the note, in lists and callouts too, and follow its width and theme.
 - Made for reading on tablets: it draws in the background, and only what is on the screen.
 - Tracks, notation, layout, size, colours and every text field are in the settings.
-- It reads Guitar Pro 7 and 8 files (`.gp`), ABC and alphaTex. It doesn't edit or play them, and never uses the network.
+- It reads Guitar Pro 7 and 8 files (`.gp`), MusicXML (`.musicxml`, `.xml`, `.mxl`), ABC and alphaTex. It doesn't edit or play them, and never uses the network.
 
 The [manual](https://mateusrdp.github.io/oxiguitar-obsidian/) has the details; its source is in [docs/manual](docs/manual).
 

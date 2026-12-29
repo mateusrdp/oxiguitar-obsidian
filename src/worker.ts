@@ -22,10 +22,24 @@ const songs = new Map<number, Song>();
 
 function read({ language, data }: Written): Song {
 	if (typeof data === "string") {
-		return language === "abc" ? Song.readAbc(data) : Song.readAlphatex(data);
+		switch (language) {
+			case "musicxml":
+				return Song.readMusicxmlText(data);
+			case "abc":
+				return Song.readAbc(data);
+			default:
+				return Song.readAlphatex(data);
+		}
 	}
 	const bytes = new Uint8Array(data);
-	return language === "abc" ? Song.readAbcFile(bytes) : Song.read(bytes);
+	switch (language) {
+		case "musicxml":
+			return Song.readMusicxml(bytes);
+		case "abc":
+			return Song.readAbcFile(bytes);
+		default:
+			return Song.read(bytes);
+	}
 }
 
 function answer(engraver: Engraver, request: Request): string {

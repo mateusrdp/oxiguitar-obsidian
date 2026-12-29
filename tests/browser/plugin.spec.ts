@@ -13,6 +13,10 @@ const reference = (name: string) => read(`fixtures/reference/${name}.gp`);
 const LONG = reference("page-breaks");
 const ALPHATEX = readFileSync("fixtures/warm-up.atex", "utf8");
 const COPIED = readFileSync("fixtures/copied-bars.atex", "utf8");
+// What OxiGuitar's "Copy as MusicXML" leaves on the clipboard, for a note.
+const PASTED = readFileSync("fixtures/copied-bars.md", "utf8");
+const MUSICXML = read("fixtures/three-parts.musicxml");
+const COMPRESSED = read("fixtures/three-parts.mxl");
 const TUNES = readFileSync("fixtures/tunes.abc", "utf8");
 const COPIED_ABC = readFileSync("fixtures/copied-beats.abc", "utf8");
 const PROGRAM = readFileSync("main.js", "utf8");
@@ -78,6 +82,10 @@ const showIn = (language: string) => (page: Page, source: string, place = "#here
 	);
 const showAlphatex = showIn("alphatex");
 const showAbc = showIn("abc");
+const showMusicxml = showIn("musicxml");
+
+const put = (page: Page, path: string, file: string) =>
+	page.evaluate(([path, file]) => (window as any).vault.put(path, file), [path, file] as const);
 
 const set = (page: Page, key: string, value: unknown) =>
 	page.evaluate(
@@ -366,10 +374,74 @@ test("pastes ABC copied from OxiGuitar as a code block", async ({ page }) => {
 	}
 });
 
-test("leaves alphaTex and ABC to a plugin that has them already", async ({ page }) => {
-	await page.addInitScript(() => ((window as any).taken = new Set(["alphatex", "abc"])));
+test("shows bars pasted from OxiGuitar as MusicXML and nothing else", async ({ page }) => {
 	await start(page);
-	await show(page, "Tabs/song.gp");
+	// The clipboard is one whole code block, so a paste needs nothing around it.
+	const [, language, source, after] = /^```(\w+)\n([^]*?)\n```\n([^]*)$/.exec(PASTED) ?? [];
+	expect([language, after]).toEqual(["musicxml", ""]);
+	await showIn(language ?? "")(page, source ?? "");
+	await expect(strips(page).first()).toBeVisible();
+	// The section that starts there is the song's own mark on these bars.
+	await expect(page.locator(".oxiguitar svg text")).toHaveText(["Verse"]);
+	await expect(page.locator(".oxiguitar-message")).toHaveCount(0);
+	const note = await page.locator("#before").boundingBox();
+	await expect.poll(async () => (await strips(page).first().boundingBox())?.width).toBe(note?.width);
+	expect(await page.evaluate(() => (window as any).vault.reads)).toBe(0);
+	await page.locator(".oxiguitar").screenshot({
+		path: `target/screens/${test.info().project.name}-pasted-musicxml.png`,
+	});
+});
+
+test("shows a MusicXML file, compressed or not", async ({ page }) => {
+	await start(page);
+	await put(page, "Songs/Scores/plain.musicxml", MUSICXML);
+	await put(page, "Songs/Scores/older.xml", MUSICXML);
+	await put(page, "Songs/Scores/small.mxl", COMPRESSED);
+	const drawn: string[] = [];
+	const room = (await page.locator("#before").boundingBox())?.width;
+	for (const path of ["Scores/plain.musicxml\n", "./Scores/older.xml", "Scores/small.mxl"]) {
+		await showMusicxml(page, path);
+		await expect(text(page, "OxiGuitar Test Song")).toBeVisible();
+		await expect.poll(async () => (await strips(page).first().boundingBox())?.width).toBe(room);
+		const lines = page.locator(".oxiguitar path");
+		drawn.push(await lines.evaluateAll((all) => all.map((el) => el.getAttribute("d")).join()));
+		await page.evaluate(() => (window as any).closeBlock());
+	}
+	expect(new Set(drawn).size).toBe(1);
+	// It is followed as any file is.
+	await showMusicxml(page, "Scores/late.mxl");
+	const message = page.locator(".oxiguitar-message");
+	await expect(message).toHaveText("Songs/Scores/late.mxl is not in this vault.");
+	await put(page, "Songs/Scores/late.mxl", COMPRESSED);
+	await expect(text(page, "OxiGuitar Test Song")).toBeVisible();
+	await page.screenshot({
+		path: `target/screens/${test.info().project.name}-musicxml.png`,
+		fullPage: true,
+	});
+});
+
+test("says what is wrong with MusicXML", async ({ page }) => {
+	await start(page);
+	const message = page.locator(".oxiguitar-message").last();
+	await showMusicxml(page, "<score-partwise>");
+	await expect(message).toContainText("MusicXML: ");
+	for (const wrong of ["", "a.mxl\nb.mxl", "../../outside.mxl"]) {
+		await page.evaluate(() => (window as any).closeBlock());
+		await showMusicxml(page, wrong);
+		await expect(message).toContainText("Paste MusicXML here");
+	}
+	await put(page, "Songs/text.mxl", btoa("not a song"));
+	await page.evaluate(() => (window as any).closeBlock());
+	await showMusicxml(page, "text.mxl");
+	await expect(message).toContainText("Songs/text.mxl: ");
+});
+
+test("leaves a language to a plugin that has it already", async ({ page }) => {
+	await page.addInitScript(() => ((window as any).taken = new Set(["musicxml", "alphatex"])));
+	await start(page);
+	await showAbc(page, TUNES);
+	await expect(text(page, "The Folded Corner")).toBeVisible();
+	await show(page, "Tabs/song.gp", "Songs/Practice.md", "#at-end");
 	await expect(text(page, "OxiGuitar Test Song")).toBeVisible();
 });
 

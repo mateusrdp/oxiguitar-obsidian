@@ -1,6 +1,6 @@
 {
   "name": "oxiguitar-obsidian",
-  "description": "Guitar Pro tabs, ABC and alphaTex in Obsidian notes, engraved by OxiGuitar.",
+  "description": "Guitar Pro tabs, MusicXML, ABC and alphaTex in Obsidian notes, engraved by OxiGuitar.",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-or-later",

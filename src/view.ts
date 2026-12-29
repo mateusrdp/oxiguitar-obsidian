@@ -17,7 +17,12 @@ const READABLE_WIDTH = 700;
 export type Source = { language: Language } & ({ path: string } | { text: string });
 
 /** What a song in the note is called when something is wrong with it. */
-const NAMES: Record<Language, string> = { gp: "Guitar Pro", alphatex: "alphaTex", abc: "ABC" };
+const NAMES: Record<Language, string> = {
+	gp: "Guitar Pro",
+	musicxml: "MusicXML",
+	alphatex: "alphaTex",
+	abc: "ABC",
+};
 
 /** One code block's tab. */
 export class TabView extends MarkdownRenderChild {

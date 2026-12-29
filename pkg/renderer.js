@@ -124,6 +124,34 @@ export class Song {
         return Song.__wrap(ret[0]);
     }
     /**
+     * Reads a song written in the note as MusicXML.
+     * @param {string} text
+     * @returns {Song}
+     */
+    static readMusicxmlText(text) {
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.song_readMusicxmlText(ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return Song.__wrap(ret[0]);
+    }
+    /**
+     * Reads the bytes of a MusicXML file, compressed or not.
+     * @param {Uint8Array | number[]} data
+     * @returns {Song}
+     */
+    static readMusicxml(data) {
+        const ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.song_readMusicxml(ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return Song.__wrap(ret[0]);
+    }
+    /**
      * Reads a file's bytes; the error is a sentence for the reader.
      * @param {Uint8Array | number[]} data
      * @returns {Song}
