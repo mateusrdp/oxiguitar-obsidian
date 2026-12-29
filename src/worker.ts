@@ -20,15 +20,19 @@ async function start(): Promise<Engraver> {
 const engraver = start();
 const songs = new Map<number, Song>();
 
-function read(data: Written): Song {
-	return typeof data === "string" ? Song.readAlphatex(data) : Song.read(new Uint8Array(data));
+function read({ language, data }: Written): Song {
+	if (typeof data === "string") {
+		return language === "abc" ? Song.readAbc(data) : Song.readAlphatex(data);
+	}
+	const bytes = new Uint8Array(data);
+	return language === "abc" ? Song.readAbcFile(bytes) : Song.read(bytes);
 }
 
 function answer(engraver: Engraver, request: Request): string {
 	const song = songs.get(request.song);
 	switch (request.kind) {
 		case "open":
-			songs.set(request.song, read(request.data));
+			songs.set(request.song, read(request.written));
 			return "";
 		case "engrave":
 			if (!song) throw new Error("The song is closed.");

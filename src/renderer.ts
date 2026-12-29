@@ -16,9 +16,10 @@ export class Renderer {
 	private songs = 0;
 
 	/** Reads a song, which stays open until `close`. */
-	async open(data: Written): Promise<number> {
+	async open(written: Written): Promise<number> {
 		const song = ++this.songs;
-		await this.ask({ kind: "open", song, data }, typeof data === "string" ? [] : [data]);
+		const { data } = written;
+		await this.ask({ kind: "open", song, written }, typeof data === "string" ? [] : [data]);
 		return song;
 	}
 

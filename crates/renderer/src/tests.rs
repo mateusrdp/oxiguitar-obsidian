@@ -7,8 +7,10 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
+use oxiguitar_abc::Part;
 use oxiguitar_display::Theme;
 use oxiguitar_layout::{BarNumbers, PageField};
+use oxiguitar_model::NotePlace;
 use oxiguitar_render::{Raster, View};
 use resvg::{tiny_skia, usvg};
 
@@ -438,6 +440,98 @@ fn copied_bars_are_shown_alone() {
 fn a_mistake_in_alphatex_has_its_place() {
     let error = Song::read_alphatex(":8 3.3 5.3 |\n7.3{zz}").unwrap_err();
     assert!(error.starts_with("line 2, column 5: "), "{error}");
+}
+
+fn tunes() -> Vec<u8> {
+    std::fs::read(repository().join("fixtures/tunes.abc")).unwrap()
+}
+
+/// A tune that names no string has its frets, as when OxiGuitar opens it.
+#[test]
+fn abc_looks_as_in_oxiguitar() {
+    let song = Song::read_abc_file(&tunes()).unwrap();
+    assert_eq!(song.score().info.title, "The Folded Corner", "the first");
+    let bars = song.score().tracks[0].staves[0].bars.iter();
+    let notes = bars.flat_map(|b| &b.voices[0].beats).flat_map(|b| &b.notes);
+    assert!(notes.clone().count() > 40);
+    for note in notes {
+        assert!(matches!(note.place, NotePlace::Fretted { fret: 0..=5, .. }));
+    }
+    let mut engraver = Engraver::new().unwrap();
+    for layout in LAYOUTS {
+        let settings = without_fields(settings(layout, Tracks::All));
+        let share = difference(&mut engraver, &song, &settings).unwrap();
+        assert!(share < SAME_PICTURE, "{layout:?}: {share}");
+    }
+    let shown = settings(LayoutChoice::Vertical, Tracks::FirstTab);
+    let tab = engraver.engrave(&song, &shown, WIDTH);
+    assert_eq!(tab.label, "The Folded Corner");
+    // A few notes in the middle of a sentence have no header to show.
+    let notes = Song::read_abc("GAB cde").unwrap();
+    assert!(!shown.options(&notes, WIDTH).0.header);
+    assert_eq!(notes.score().initial_tempo, 0.0, "nobody wrote a tempo");
+}
+
+#[test]
+fn an_abc_file_follows_the_track_settings_and_a_note_does_not() {
+    let duet = "X:1\nT:\nV:1\nV:2\nK:C\nV:1\nc4|\nV:2\nG4|\n";
+    let shown = settings(LayoutChoice::Vertical, Tracks::FirstTab);
+    let tracks = |song: Song| shown.options(&song, WIDTH).0.tracks;
+    assert_eq!(tracks(Song::read_abc(duet).unwrap()), [0, 1]);
+    assert_eq!(tracks(Song::read_abc_file(duet.as_bytes()).unwrap()), [0]);
+    // Older files are Latin-1.
+    let song = Song::read_abc_file(b"X:1\nT:Caf\xe9\nK:C\nC|\n").unwrap();
+    assert_eq!(song.score().info.title, "Caf\u{e9}");
+}
+
+/// OxiGuitar's "Copy as ABC" pasted into a note: the copied bars or beats,
+/// with the settings at their fullest, and nothing around them.
+#[test]
+fn copied_abc_is_shown_alone() {
+    let mut engraver = Engraver::new().unwrap();
+    let shown = settings(LayoutChoice::Vertical, Tracks::FirstTab);
+    let bars = |bars| Part::Bars {
+        tracks: 0..=usize::MAX,
+        bars,
+    };
+    let beats = |from, to| Part::Beats {
+        track: 0,
+        staff: 0,
+        voice: 0,
+        from,
+        to,
+    };
+    for (name, part, tempo) in [
+        ("reference/drop-d-and-capo", bars(0..=0), true),
+        ("reference/page-breaks", bars(4..=20), false),
+        ("reference/page-breaks", beats((2, 1), (2, 2)), false),
+        ("reference/page-breaks", beats((2, 1), (3, 0)), false),
+        ("reference/page-breaks", beats((0, 0), (0, 0)), true),
+    ] {
+        let whole = song(&repository().join(format!("fixtures/{name}.gp")));
+        let copy = Song::read_abc(&oxiguitar_abc::copy(whole.score(), &part).text).unwrap();
+        let (options, _) = shown.options(&copy, WIDTH);
+        assert!(!options.header, "{name}: no title and no tuning");
+        assert_eq!(options.bar_numbers, BarNumbers::None, "{name}");
+        assert_eq!(copy.score().initial_tempo > 0.0, tempo, "{name}");
+        // The notes on their strings, of the copied part and no other.
+        let notes = |score: &Score| -> Vec<_> {
+            let bars = score.tracks[0].staves[0].bars.iter();
+            let beats = bars.flat_map(|b| &b.voices[0].beats);
+            beats
+                .map(|b| {
+                    (
+                        b.duration.length(),
+                        b.notes.iter().map(|n| n.place).collect::<Vec<_>>(),
+                    )
+                })
+                .collect()
+        };
+        let cut = oxiguitar_abc::excerpt(whole.score(), &part);
+        assert_eq!(notes(copy.score()), notes(&cut), "{name}");
+        let share = difference(&mut engraver, &copy, &shown).unwrap();
+        assert!(share < SAME_PICTURE, "{name}: {share}");
+    }
 }
 
 /// The shape `src/settings.ts` sends, defaults included.

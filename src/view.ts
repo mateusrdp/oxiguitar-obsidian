@@ -4,7 +4,7 @@
 import { MarkdownRenderChild, type TAbstractFile } from "obsidian";
 import { drawTab } from "./draw";
 import type OxiGuitarPlugin from "./main";
-import type { Written } from "./messages";
+import type { Language, Written } from "./messages";
 import { engraverSettings } from "./settings";
 
 /**
@@ -13,8 +13,11 @@ import { engraverSettings } from "./settings";
  */
 const READABLE_WIDTH = 700;
 
-/** Where a tab's song is: in a file of the vault, or in the note, as alphaTex. */
-export type Source = { path: string } | { alphatex: string };
+/** Where a tab's song is: in a file of the vault, or in the note. */
+export type Source = { language: Language } & ({ path: string } | { text: string });
+
+/** What a song in the note is called when something is wrong with it. */
+const NAMES: Record<Language, string> = { gp: "Guitar Pro", alphatex: "alphaTex", abc: "ABC" };
 
 /** One code block's tab. */
 export class TabView extends MarkdownRenderChild {
@@ -109,7 +112,8 @@ export class TabView extends MarkdownRenderChild {
 			try {
 				await this.draw();
 			} catch (error) {
-				const what = "path" in this.source ? this.source.path : "alphaTex";
+				const { source } = this;
+				const what = "path" in source ? source.path : NAMES[source.language];
 				this.say(`${what}: ${error instanceof Error ? error.message : String(error)}`);
 			}
 		}
@@ -134,14 +138,16 @@ export class TabView extends MarkdownRenderChild {
 
 	/** The song as it is written, or null once the tab says that it isn't there. */
 	private async read(): Promise<Written | null> {
-		if ("alphatex" in this.source) return this.source.alphatex;
+		const { source } = this;
+		const { language } = source;
+		if ("text" in source) return { language, data: source.text };
 		const { vault } = this.plugin.app;
-		const file = vault.getFileByPath(this.source.path);
+		const file = vault.getFileByPath(source.path);
 		if (!file) {
-			this.say(`${this.source.path} is not in this vault.`);
+			this.say(`${source.path} is not in this vault.`);
 			return null;
 		}
-		return vault.readBinary(file);
+		return { language, data: await vault.readBinary(file) };
 	}
 
 	private say(message: string): void {
