@@ -2,11 +2,18 @@
 // Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors
 
 import { type MarkdownPostProcessorContext, Plugin } from "obsidian";
-import { resolvePath } from "./paths";
+import { pasteAbc } from "./paste";
+import { isAbcPath, resolvePath } from "./paths";
 import { Renderer } from "./renderer";
 import { DEFAULT_SETTINGS, merge, type Settings } from "./settings";
 import { OxiGuitarSettingTab } from "./settings-tab";
 import { type Source, TabView } from "./view";
+
+type Handler = (
+	source: string,
+	el: HTMLElement,
+	context: MarkdownPostProcessorContext,
+) => Promise<void>;
 
 export default class OxiGuitarPlugin extends Plugin {
 	override settings: Settings = DEFAULT_SETTINGS;
@@ -18,14 +25,9 @@ export default class OxiGuitarPlugin extends Plugin {
 		this.registerMarkdownCodeBlockProcessor("oxiguitar", (source, el, context) =>
 			this.showFile(source, el, context),
 		);
-		try {
-			this.registerMarkdownCodeBlockProcessor("alphatex", (source, el, context) =>
-				this.showAlphatex(source, el, context),
-			);
-		} catch {
-			// Obsidian lets one plugin have a language. Where another one draws
-			// alphaTex already, its blocks are its own and the files still ours.
-		}
+		this.addLanguage("alphatex", (source, el, context) => this.showAlphatex(source, el, context));
+		this.addLanguage("abc", (source, el, context) => this.showAbc(source, el, context));
+		this.registerEvent(this.app.workspace.on("editor-paste", pasteAbc));
 		this.addSettingTab(new OxiGuitarSettingTab(this.app, this));
 		this.register(() => this.renderer.stop());
 	}
@@ -37,30 +39,43 @@ export default class OxiGuitarPlugin extends Plugin {
 		await this.saveData(settings);
 	}
 
-	private async showFile(
-		source: string,
-		el: HTMLElement,
-		context: MarkdownPostProcessorContext,
-	): Promise<void> {
+	/**
+	 * Obsidian lets one plugin have a language. Where another one draws this
+	 * one already, its blocks are its own and the files still ours.
+	 */
+	private addLanguage(language: string, handler: Handler): void {
+		try {
+			this.registerMarkdownCodeBlockProcessor(language, handler);
+		} catch {
+			// Another plugin has it.
+		}
+	}
+
+	private async showFile(...[source, el, context]: Parameters<Handler>): Promise<void> {
 		const written = source.trim();
 		const path = resolvePath(context.sourcePath, written);
 		if (written === "" || written.includes("\n") || path === null) {
-			say(el, "Write the path of one .gp file here, relative to this note.");
+			say(el, "Write the path of one .gp or .abc file here, relative to this note.");
 			return;
 		}
-		await this.show({ path }, el, context);
+		await this.show({ language: isAbcPath(path) ? "abc" : "gp", path }, el, context);
 	}
 
-	private async showAlphatex(
-		source: string,
-		el: HTMLElement,
-		context: MarkdownPostProcessorContext,
-	): Promise<void> {
+	private async showAlphatex(...[source, el, context]: Parameters<Handler>): Promise<void> {
 		if (source.trim() === "") {
 			say(el, "Write alphaTex here, such as 3.3 5.3 7.3 5.3");
 			return;
 		}
-		await this.show({ alphatex: source }, el, context);
+		await this.show({ language: "alphatex", text: source }, el, context);
+	}
+
+	private async showAbc(...[source, el, context]: Parameters<Handler>): Promise<void> {
+		if (source.trim() === "") {
+			say(el, "Write ABC here, such as GABc dedB, or the path of an .abc file, relative to this note.");
+			return;
+		}
+		if (isAbcPath(source)) await this.showFile(source, el, context);
+		else await this.show({ language: "abc", text: source }, el, context);
 	}
 
 	/**

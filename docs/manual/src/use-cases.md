@@ -14,7 +14,36 @@ The path starts at the folder the note is in. `Tabs/song.gp` is in a folder besi
 
 A block shows one file, and a note can have as many blocks as you like.
 
-## Music in the note itself
+## A tune in the note itself
+
+An `abc` block has a tune in it, in [ABC notation](https://abcnotation.com): letters are notes, and `|` ends a bar.
+
+````markdown
+```abc
+T:The Folded Corner
+M:6/8
+K:G
+|: D | "G"GAB BAG | "D"A2 B AFD | "G"GAB "C"cde | "D"dcA "G"G2 :|
+```
+````
+
+Paste one from any tune collection, or type your own. The lines at the top are for the title, the meter and the key, and you can leave them out: `GAB cde` alone shows those notes and nothing else. If the tune names no instrument, you get it for a guitar, in the first positions.
+
+The block shows every voice that is written in it. If you paste a whole songbook, you see its first song.
+
+## An ABC file
+
+An `abc` block can also name a file. Its path starts at the folder the note is in:
+
+````markdown
+```abc
+Tunes/folded corner.abc
+```
+````
+
+If the file is a songbook, you see its first song. An `oxiguitar` block shows `.abc` files too.
+
+## Everything a tablature can have
 
 An `alphatex` block has the music in it, as text:
 
@@ -30,9 +59,13 @@ An `alphatex` block has the music in it, as text:
 
 The block shows every track that is written in it. If there is a mistake, it says on which line and in which column.
 
-## Bars from OxiGuitar
+## Bars and beats from OxiGuitar
 
-You don't have to write the text yourself. In OxiGuitar, with its [alphaTex plugin](https://mateusrdp.github.io/oxiguitar-alphatex/), select some bars, right-click the page and pick **Copy as alphaTex**. In your note, paste between the two lines of an `alphatex` block:
+You don't have to write the text yourself. In OxiGuitar, with its [ABC plugin](https://mateusrdp.github.io/oxiguitar-abc/), select some bars or just a few beats, right-click the page and pick **Copy as ABC**. In your note, press Ctrl+V (⌘V on a Mac). The plugin puts the text into an `abc` block for you, in a list, a quote or a callout too.
+
+You see what you copied and nothing else. Like any line of music it begins with the clef, the key and the time signature, and it ends with a closing bar line. The tuning and the tempo are in the text too. To show the tempo, delete the line `%%printtempo 0`. Other text, and other ABC, is pasted as always.
+
+ABC holds the notes, the frets and the rhythm, but not bends, slides or palm mutes. When those matter, copy the bars as alphaTex: with OxiGuitar's [alphaTex plugin](https://mateusrdp.github.io/oxiguitar-alphatex/), select some bars, right-click the page and pick **Copy as alphaTex**. Then paste between the two lines of an `alphatex` block:
 
 ````markdown
 ```alphatex
@@ -40,11 +73,11 @@ You don't have to write the text yourself. In OxiGuitar, with its [alphaTex plug
 ```
 ````
 
-You see the bars you copied and nothing else. Like any line of music they begin with the clef, the key and the time signature, and they end with a closing bar line. The tuning, the tempo and the chord shapes are in the text too, but hidden. To show the tuning or the tempo, delete its `hide`.
+The tuning, the tempo and the chord shapes are in this text too, but hidden. To show the tuning or the tempo, delete its `hide`.
 
-## With Tab Flow
+## With other plugins
 
-[Tab Flow](https://github.com/LIUBINfighter/Obsidian-Tab-Flow) shows `alphatex` blocks too, and can play and edit them. Obsidian gives the blocks to one plugin: the first to start. If that is Tab Flow, this plugin leaves them to it and goes on showing your files. If Tab Flow doesn't start because this plugin was first, turn off the one you don't want for them.
+[Tab Flow](https://github.com/LIUBINfighter/Obsidian-Tab-Flow) shows `alphatex` blocks too, and can play and edit them. Obsidian gives the blocks to one plugin: the first to start. If that is Tab Flow, this plugin leaves them to it and goes on showing your files. If Tab Flow doesn't start because this plugin was first, turn off the one you don't want for them. The same goes for a plugin that shows `abc` blocks.
 
 ## What it follows
 
@@ -57,6 +90,6 @@ You see the bars you copied and nothing else. Like any line of music they begin 
 
 **Settings → OxiGuitar → Size** makes the music bigger, with fewer bars on a line.
 
-## Only Guitar Pro 7 and 8, for now
+## Older Guitar Pro files
 
 Open an older file (`.gp3`, `.gp4`, `.gp5`, `.gpx`) in OxiGuitar and save it as `.gp`.

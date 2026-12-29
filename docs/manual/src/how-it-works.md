@@ -1,6 +1,6 @@
 # Architecture and strategy
 
-OxiGuitar's own Guitar Pro and alphaTex readers and its engraver, unchanged and at a released version, are compiled to WebAssembly. There is no second implementation to keep in step.
+OxiGuitar's own Guitar Pro, ABC and alphaTex readers and its engraver, unchanged and at a released version, are compiled to WebAssembly. There is no second implementation to keep in step.
 
 1. **The plugin** (`src/`, TypeScript) finds the file, watches it and the note's width, and holds the settings.
 2. **A worker** (`src/worker.ts`) reads and engraves off the window's thread, so a long song never holds up typing or scrolling. It starts with the first tab you open.
@@ -20,13 +20,15 @@ Measured on the largest songs of a private collection, in Chrome slowed down six
 
 - **Lines are cut around the numbers.** OxiGuitar covers the string lines behind a fret number with a box in the page's colour. In a callout that box would show, so here the lines stop on either side.
 - **The text fields are the browser's.** The engraver leaves them their room, and the browser draws them in your font. That is how a title in any script shows.
-- **One file to install.** Obsidian installs `main.js`, `manifest.json` and `styles.css` and nothing else, so the module and its fonts are inside `main.js` (1.7 MB).
+- **A copy is known by its signature.** OxiGuitar signs what it copies as ABC. The plugin looks for that when you paste, and leaves every other text to Obsidian.
+- **One file to install.** Obsidian installs `main.js`, `manifest.json` and `styles.css` and nothing else, so the module and its fonts are inside `main.js` (2 MB).
 
 ## Current limitations
 
-- Guitar Pro 7 and 8 files, and alphaTex in the note. An `.atex` file in the vault isn't shown.
+- Guitar Pro 7 and 8 files, ABC files, and ABC and alphaTex in the note. An `.atex` file in the vault isn't shown.
+- A songbook shows its first song. To show another, put it in a file or a block of its own.
 - The time signature at the start and the closing bar line at the end are always drawn, on copied bars too.
-- An `alphatex` block that has a title shows its tuning even where the text hides it.
+- An `abc` block without a title doesn't show its tuning, and an `alphatex` block with a title shows it even where the text hides it.
 - Settings are for every tab, not for one note or one block.
 - A field's text in a font much wider than Noto Sans can run into its neighbour.
 

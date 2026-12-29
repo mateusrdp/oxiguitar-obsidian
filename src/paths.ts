@@ -18,3 +18,12 @@ export function resolvePath(note: string, written: string): string | null {
 	}
 	return normalizePath(path.join("/"));
 }
+
+/**
+ * Whether a code block's one line names an ABC file. A tune can end in ".abc"
+ * too, three short notes, but one that long has bars or fields, and Obsidian
+ * allows neither "|" nor ":" in a file's name.
+ */
+export function isAbcPath(written: string): boolean {
+	return /^[^\n|:]*[^\s|:]\.abc$/i.test(written.trim());
+}

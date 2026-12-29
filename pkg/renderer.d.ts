@@ -27,6 +27,14 @@ export class Song {
     free(): void;
     [Symbol.dispose](): void;
     /**
+     * Reads the bytes of an ABC file: its first song.
+     */
+    static readAbcFile(data: Uint8Array | number[]): Song;
+    /**
+     * Reads a song written as ABC: the first, if the text has several.
+     */
+    static readAbc(text: string): Song;
+    /**
      * Reads a song written as alphaTex; the error says where in the text it
      * is.
      */
@@ -46,6 +54,8 @@ export interface InitOutput {
     readonly engraver_engrave: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly engraver_new: () => [number, number, number];
     readonly song_read: (a: number, b: number) => [number, number, number];
+    readonly song_readAbc: (a: number, b: number) => [number, number, number];
+    readonly song_readAbcFile: (a: number, b: number) => [number, number, number];
     readonly song_readAlphatex: (a: number, b: number) => [number, number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;

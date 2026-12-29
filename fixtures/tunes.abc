@@ -1,0 +1,19 @@
+% Two tunes written for the tests: a songbook.
+C:The OxiGuitar contributors
+M:6/8
+L:1/8
+
+X:1
+T:The Folded Corner
+R:jig
+Q:3/8=100
+K:G
+|: D | "G"GAB BAG | "D"A2 B AFD | "G"GAB "C"cde | "D"dcA "G"G2 :|
+|: d | "G"gfg "D"dBG | "Am"ABc "D"BAF | "G"GAB "C"cde | "D"dcA "G"G2 :|
+
+X:2
+T:Ink on Both Hands
+R:slip jig
+M:9/8
+K:Em
+|: B,2 E GFE B2 A | GFE FED B,3 | B,2 E GFE Bcd | BAF DEF E3 :|
