@@ -153,7 +153,7 @@ export class OxiGuitarSettingTab extends PluginSettingTab {
 		const style = this.plugin.settings.fields[field as FieldKey];
 		switch (part as FieldControl | keyof typeof style) {
 			case "listedFont":
-				return style.font in fonts() ? style.font : OTHER_FONT;
+				return style.font in this.fonts() ? style.font : OTHER_FONT;
 			case "ownColour":
 				return style.colour !== null;
 			default:
@@ -204,12 +204,12 @@ export class OxiGuitarSettingTab extends PluginSettingTab {
 					control: {
 						type: "dropdown",
 						key: `fields.${key}.listedFont`,
-						options: { ...fonts(), [OTHER_FONT]: "Another font" },
+						options: { ...this.fonts(), [OTHER_FONT]: "Another font" },
 					},
 				},
 				{
 					name: "Font name",
-					visible: () => !(style().font in fonts()),
+					visible: () => !(style().font in this.fonts()),
 					control: { type: "text", key: `fields.${key}.font` },
 				},
 				{
@@ -244,15 +244,18 @@ export class OxiGuitarSettingTab extends PluginSettingTab {
 			],
 		};
 	}
-}
 
-/**
- * Every font the settings can list: Obsidian's own choices, and the families
- * it, its theme and its snippets have loaded. No system tells a web page
- * which fonts are installed, so those can only be named.
- */
-function fonts(): Record<string, string> {
-	const loaded = [...activeDocument.fonts].map((face) => face.family.replace(/^["']|["']$/g, ""));
-	const families = [...new Set(loaded)].sort((a, b) => a.localeCompare(b));
-	return { ...FONT_ROLES, ...Object.fromEntries(families.map((family) => [family, family])) };
+	/**
+	 * Every font the settings can list: Obsidian's own choices, and the
+	 * families it, its theme and its snippets have loaded. No system tells a
+	 * web page which fonts are installed, so those can only be named. The
+	 * notes' window is asked: the settings may be in one of their own, which
+	 * loads a font only once it uses it.
+	 */
+	private fonts(): Record<string, string> {
+		const { fonts } = this.app.workspace.containerEl.ownerDocument;
+		const loaded = [...fonts].map((face) => face.family.replace(/^["']|["']$/g, ""));
+		const families = [...new Set(loaded)].sort((a, b) => a.localeCompare(b));
+		return { ...FONT_ROLES, ...Object.fromEntries(families.map((family) => [family, family])) };
+	}
 }

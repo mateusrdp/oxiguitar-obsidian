@@ -7,6 +7,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const TARGET = "wasm32-unknown-unknown";
@@ -23,7 +25,14 @@ const FEATURES = [
   "sign-ext",
 ];
 
-const run = (program, args) => execFileSync(program, args, { stdio: "inherit" });
+// Rust writes the paths of its sources into the module. Without this machine's
+// part of them, the same source gives the same main.js anywhere: Obsidian
+// compares a release with a build of its own.
+const cargoHome = process.env.CARGO_HOME ?? join(homedir(), ".cargo");
+const flags = [`--remap-path-prefix=${cargoHome}=/cargo`, `--remap-path-prefix=${process.cwd()}=/src`];
+const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join("\x1f") };
+
+const run = (program, args) => execFileSync(program, args, { stdio: "inherit", env });
 
 // Extra options for cargo, such as --ignore-rust-version.
 const extra = process.argv.slice(2);

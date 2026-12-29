@@ -20,7 +20,7 @@ The [manual](https://mateusrdp.github.io/oxiguitar-obsidian/) has the details; i
 
 ## Install
 
-There is no release yet. To try a build, put its `oxiguitar` folder in your vault's `.obsidian/plugins/` and turn OxiGuitar on in **Settings → Community plugins**. The manual's [install page](docs/manual/src/install.md) has the steps, and a way for tablets.
+Unzip the newest [release](https://github.com/mateusrdp/oxiguitar-obsidian/releases), put its `oxiguitar` folder in your vault's `.obsidian/plugins/` and turn OxiGuitar on in **Settings → Community plugins**. The manual's [install page](https://mateusrdp.github.io/oxiguitar-obsidian/install.html) has the steps, and a way for tablets.
 
 ## Build
 

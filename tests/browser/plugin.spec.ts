@@ -85,6 +85,8 @@ test("shows a tab as wide as the note", async ({ page }) => {
 	await expect.poll(async () => (await strips(page).first().boundingBox())?.width).toBe(note?.width);
 	expect(await wide(page)).toBe(false);
 	await expect(page.getByRole("img", { name: /OxiGuitar Test Song/ })).toBeVisible();
+	// Obsidian would show one as a tooltip over the tab.
+	await expect(page.locator(".oxiguitar [aria-label]")).toHaveCount(0);
 	await page.screenshot({ path: `target/screens/${test.info().project.name}.png` });
 });
 
@@ -142,7 +144,7 @@ test("stands among the note's other text", async ({ page }) => {
 	// What stands before and after keeps clear of it, and keeps its looks.
 	const clear = await page.evaluate(() =>
 		[...document.querySelectorAll(".oxiguitar")].every((tab) => {
-			const block = tab.parentElement;
+			const block = tab.closest("[class^=block-language]");
 			const box = tab.getBoundingClientRect();
 			const above = block?.previousElementSibling?.getBoundingClientRect();
 			const below = block?.nextElementSibling?.getBoundingClientRect();
@@ -234,6 +236,41 @@ test("follows the note's width without reading the file again", async ({ page })
 	await expect.poll(async () => (await strips(page).first().boundingBox())?.width).toBe(388);
 	await expect.poll(tall).toBeGreaterThan(before);
 	expect(await page.evaluate(() => (window as any).vault.reads)).toBe(2);
+});
+
+test("follows the width in a window of its own", async ({ page }) => {
+	await start(page);
+	await show(page, "Tabs/long.gp");
+	// Drawn again once: what Obsidian put on the element must outlive that.
+	await set(page, "zoom", 1.1);
+	await expect(strips(page).first()).toBeVisible();
+	// A frame has a window of its own, as a pop-out does.
+	const width = await page.evaluate(async () => {
+		const frame = document.body.appendChild(document.createElement("iframe"));
+		frame.style.width = "500px";
+		const tab = document.querySelector(".oxiguitar")?.parentElement as HTMLElement;
+		// Browsers let one window watch a frame's elements, but not a pop-out's:
+		// what counts is that the tab is watched by its own window.
+		const own = frame.contentWindow as any;
+		own.ResizeObserver = class extends own.ResizeObserver {
+			override observe(el: Element) {
+				(window as any).watched = el === tab;
+				super.observe(el);
+			}
+		};
+		frame.contentDocument?.body.append(tab);
+		tab.dispatchEvent(new Event("window-migrated"));
+		frame.style.width = "420px";
+		(window as any).tab = tab;
+		return tab.clientWidth;
+	});
+	const engraved = () =>
+		page.evaluate(() =>
+			parseInt((window as any).tab.querySelector(".oxiguitar-strip").style.getPropertyValue("--oxiguitar-width")),
+		);
+	expect(width).toBeLessThan(430);
+	expect(await page.evaluate(() => (window as any).watched)).toBe(true);
+	await expect.poll(async () => Math.abs((await engraved()) - width) <= 1).toBe(true);
 });
 
 test("follows the theme without drawing again", async ({ page }) => {
@@ -384,6 +421,19 @@ test("the settings tab reads and offers every setting", async ({ page }) => {
 		return [...wrong, ...expected.filter((k) => !keys.has(k))];
 	});
 	expect(missing).toEqual([]);
+});
+
+test("lists the fonts of the notes' window, not of the settings'", async ({ page }) => {
+	await start(page);
+	const listed = await page.evaluate(() => {
+		const w = window as any;
+		document.fonts.add(new FontFace("Loaded by a theme", "local(serif)"));
+		// Obsidian on a computer opens its settings in a window of their own.
+		w.activeDocument = document.implementation.createHTMLDocument();
+		const page = w.plugin.tab.getSettingDefinitions().at(-1).items.find((i: any) => i.name === "Title");
+		return Object.keys(page.items.find((i: any) => i.name === "Font").control.options);
+	});
+	expect(listed).toContain("Loaded by a theme");
 });
 
 test("a closed note leaves nothing behind", async ({ page }) => {

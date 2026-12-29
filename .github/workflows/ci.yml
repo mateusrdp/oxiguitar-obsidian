@@ -169,7 +169,7 @@ jobs:
           toolchain: ${{ env.MSRV }}
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -180,15 +180,13 @@ jobs:
       - run: npm test
         env:
           OXIGUITAR_WEBKIT: 1
-      # Unzipped into a vault's plugins folder, this is an installed plugin.
-      - name: Pack
-        run: |
-          mkdir -p target/pack/oxiguitar
-          cp main.js manifest.json styles.css target/pack/oxiguitar/
+      # As release.yml does. The test build is the release's folder: unzipped
+      # into a vault's plugins folder, it is an installed plugin.
+      - run: npm run pack
       - uses: actions/upload-artifact@v7
         with:
           name: oxiguitar-obsidian
-          path: target/pack
+          path: target/oxiguitar*
           retention-days: 14
       - uses: actions/upload-artifact@v7
         if: always()

@@ -1,6 +1,5 @@
 {
   "name": "oxiguitar-obsidian",
-  "version": "0.0.0",
   "description": "Guitar Pro tabs in Obsidian notes, engraved by OxiGuitar.",
   "private": true,
   "type": "module",
@@ -9,6 +8,7 @@
     "build": "npm run build:wasm && npm run build:plugin",
     "build:wasm": "node scripts/build-wasm.mjs",
     "build:plugin": "tsc && node esbuild.config.mjs",
+    "pack": "node scripts/pack.mjs",
     "lint": "eslint .",
     "test": "playwright test"
   },
@@ -16,9 +16,14 @@
     "@playwright/test": "^1.66.1",
     "binaryen": "^134.0.0",
     "esbuild": "^0.28.2",
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "eslint-plugin-obsidianmd": "^0.6.0",
     "obsidian": "^1.16.0",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "eslint-plugin-n": {
+      "minimatch": "^11.0.30"
+    }
   }
 }
