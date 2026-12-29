@@ -2,6 +2,8 @@
 
 They are in **Settings → OxiGuitar** and apply to every tab, at once.
 
+![The plugin's settings in Obsidian: tracks, notation, size, layout, bar numbers and colours](images/settings.png)
+
 | Setting | Choices |
 | --- | --- |
 | Tracks | The first with tablature, all with tablature, or all |

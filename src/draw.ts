@@ -4,17 +4,23 @@
 import type { Layer, Sheet, Strip, Tab, Text } from "./messages";
 import type { FieldKey, Settings } from "./settings";
 
-/** Shows `tab` in `container`, in place of what it held. */
-export function drawTab(container: HTMLElement, tab: Tab, settings: Settings): void {
-	container.className = `oxiguitar oxiguitar-${settings.layout} oxiguitar-${settings.colours}`;
-	container.replaceChildren(...tab.sheets.map((sheet) => drawSheet(sheet, tab.label, settings)));
+/** How many sheets were ever drawn: each names its label by an id of its own. */
+let sheets = 0;
+
+export function drawTab(tab: Tab, settings: Settings): HTMLElement {
+	const el = createDiv({
+		cls: `oxiguitar oxiguitar-${settings.layout} oxiguitar-${settings.colours}`,
+	});
+	el.append(...tab.sheets.map((sheet) => drawSheet(sheet, tab.label, settings)));
+	return el;
 }
 
 function drawSheet(sheet: Sheet, label: string, settings: Settings): HTMLElement {
-	const el = createDiv({
-		cls: "oxiguitar-sheet",
-		attr: { role: "img", "aria-label": label || "Guitar tab" },
-	});
+	// For screen readers. Obsidian shows any `aria-label` as a tooltip, which
+	// would cover the tab, so the label is a hidden element instead.
+	const id = `oxiguitar-sheet-${++sheets}`;
+	const el = createDiv({ cls: "oxiguitar-sheet", attr: { role: "img", "aria-labelledby": id } });
+	el.append(createDiv({ text: label || "Guitar tab", attr: { id, hidden: "" } }));
 	for (const strip of sheet.strips) el.append(drawStrip(strip, settings));
 	return el;
 }

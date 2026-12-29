@@ -27,3 +27,10 @@ page on every system it tests; the full run, on your corpus
 (`--corpus DIR`) and the newest OxiGuitar release, is yours.
 
 You keep the copyright on what you contribute.
+
+## npm packages
+
+`overrides` in `package.json` gives `eslint-plugin-n` a newer `minimatch`: the
+version it asks for has two known vulnerabilities. Take it out when
+`npm audit` stays clean without it. All npm packages are tools for building
+and testing; none is in the plugin.

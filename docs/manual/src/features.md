@@ -17,6 +17,7 @@ The `browser` stage runs the built plugin inside a note with headings, paragraph
 | No background of its own | The string lines are cut around the numbers, so a callout's colour shows through. | `a_tab_has_no_background`, `stage:browser` |
 | Finds the file | Relative to the note, up folders too, never outside the vault; says what is wrong in words. | `stage:browser` |
 | Follows the file | Shows a song when it arrives, changes or goes, and leaves the other tabs alone. | `stage:browser` |
+| In a window of its own | A tab moved to a pop-out window goes on following its width there; the settings list the fonts of the notes' window. | `stage:browser` |
 | Follows the width and the theme | New bars to a line without reading the file again; new colours without drawing again. | `layouts_fit_the_note`, `stage:browser` |
 | Quick on tablets | A few paths for a line of music, short path data, nothing drawn off the screen. | `a_strip_is_a_few_paths`, `path_data_is_relative`, `numbers_are_short_and_exact`, `stage:browser` |
 | Tracks and notation | The first track with tablature, all of them, or every track; a song without tablature still shows. | `tracks_and_notation_follow_the_settings`, `a_song_without_tablature_still_shows` |
@@ -24,4 +25,5 @@ The `browser` stage runs the built plugin inside a note with headings, paragraph
 | Settings | Every one is in the settings tab, changes the open tabs and is kept; damaged ones fall back to the default. | `the_plugin_s_default_settings_are_understood`, `stage:browser` |
 | Printing | A printed note has its tabs. | `stage:browser` |
 | Damaged files | A sentence, never a crash. | `what_is_not_a_guitar_pro_file_is_refused_in_words` |
+| Releases | The three files Obsidian downloads, the same as a zip, and their checksums, for the manifest's version only. | `stage:pack` |
 | Obsidian's own rules | The checks its directory reviews plugins with. | `stage:plugin lint` |

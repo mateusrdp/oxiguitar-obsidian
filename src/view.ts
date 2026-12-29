@@ -24,6 +24,7 @@ export class TabView extends MarkdownRenderChild {
 	/** Whether something changed since the drawing under way began. */
 	private stale = false;
 	private drawing: Promise<void> | null = null;
+	private resized: ResizeObserver | null = null;
 
 	constructor(
 		containerEl: HTMLElement,
@@ -44,11 +45,9 @@ export class TabView extends MarkdownRenderChild {
 		this.registerEvent(vault.on("delete", reread));
 		this.registerEvent(vault.on("rename", reread));
 
-		const resized = new ResizeObserver(([entry]) => {
-			if (entry) this.resize(Math.floor(entry.contentRect.width));
-		});
-		resized.observe(this.containerEl);
-		this.register(() => resized.disconnect());
+		this.watchWidth(this.containerEl.win);
+		this.register(this.containerEl.onWindowMigrated((win) => this.watchWidth(win)));
+		this.register(() => this.resized?.disconnect());
 	}
 
 	override onunload(): void {
@@ -70,6 +69,18 @@ export class TabView extends MarkdownRenderChild {
 	private reread(): void {
 		this.closeSong();
 		void this.refresh();
+	}
+
+	/**
+	 * A window's observer hears only of what is in that window, so a tab
+	 * moved to a window of its own is watched by one of that window's.
+	 */
+	private watchWidth(win: Window): void {
+		this.resized?.disconnect();
+		this.resized = new win.ResizeObserver(([entry]) => {
+			if (entry) this.resize(Math.floor(entry.contentRect.width));
+		});
+		this.resized.observe(this.containerEl);
 	}
 
 	private resize(width: number): void {
@@ -112,11 +123,18 @@ export class TabView extends MarkdownRenderChild {
 			this.song = song;
 		}
 		const tab = await renderer.engrave(this.song, engraverSettings(settings), this.width);
-		if (!this.unloaded) drawTab(this.containerEl, tab, settings);
+		if (!this.unloaded) this.show(drawTab(tab, settings));
 	}
 
 	private say(message: string): void {
-		this.containerEl.className = "oxiguitar";
-		this.containerEl.replaceChildren(createDiv({ cls: "oxiguitar-message", text: message }));
+		this.show(createDiv({ cls: "oxiguitar oxiguitar-message", text: message }));
+	}
+
+	/**
+	 * Only the container's contents are ours to change: Obsidian keeps a class
+	 * of its own on it, by which it finds that the tab moved to another window.
+	 */
+	private show(content: HTMLElement): void {
+		this.containerEl.replaceChildren(content);
 	}
 }

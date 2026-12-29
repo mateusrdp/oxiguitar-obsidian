@@ -23,6 +23,20 @@
 		for (const [name, value] of Object.entries(props)) this.style.setProperty(name, value);
 	};
 
+	Object.defineProperty(Node.prototype, "win", {
+		get() {
+			return this.ownerDocument.defaultView;
+		},
+	});
+	// Obsidian tells an element that it is now in another window.
+	HTMLElement.prototype.onWindowMigrated = function (listener) {
+		// Obsidian finds out by a class it puts on the element.
+		this.classList.add("node-insert-event");
+		const told = () => this.classList.contains("node-insert-event") && listener(this.win);
+		this.addEventListener("window-migrated", told);
+		return () => this.removeEventListener("window-migrated", told);
+	};
+
 	class Component {
 		cleanups = [];
 		load() {
@@ -100,6 +114,9 @@
 
 	class PluginSettingTab {
 		updates = 0;
+		constructor(app) {
+			this.app = app;
+		}
 		update() {
 			this.updates++;
 		}
@@ -113,7 +130,10 @@
 	window.startPlugin = async (program, saved = null) => {
 		const module = { exports: {} };
 		new Function("module", "exports", "require", program)(module, module.exports, () => obsidian);
-		window.plugin = new module.exports.default({ vault: window.vault }, saved);
+		window.plugin = new module.exports.default(
+			{ vault: window.vault, workspace: { containerEl: document.querySelector("main") } },
+			saved,
+		);
 		await window.plugin.load();
 	};
 	/** Shows a code block at `place` as Obsidian does: filled, then attached. */

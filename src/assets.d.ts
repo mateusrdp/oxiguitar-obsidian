@@ -14,3 +14,8 @@ declare module "worker:*" {
 	const program: string;
 	export default program;
 }
+
+/** Every window has a constructor of its own, which the DOM's types leave out. */
+interface Window {
+	ResizeObserver: typeof ResizeObserver;
+}
