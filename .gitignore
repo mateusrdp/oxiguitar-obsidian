@@ -13,3 +13,8 @@
 Thumbs.db
 
 /dist/
+
+# npm, and what the build makes.
+/node_modules
+/main.js
+/docs/manual/book
