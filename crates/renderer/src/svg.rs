@@ -9,7 +9,13 @@
 //! one colour that can be painted together is one path. Colours stay roles
 //! ([`Paint`]) that the plugin's style sheet resolves, so a change of theme
 //! redraws nothing here.
+//!
+//! A tab stands among a note's other text, in a callout, a list or a canvas
+//! card as well as on the page, so it has no background of its own: where
+//! OxiGuitar covers the staff lines behind a tab number with a box of the
+//! page's colour, the lines are cut instead ([`cut_lines`]).
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use oxiguitar_display::{
@@ -58,7 +64,7 @@ pub struct Strip {
 /// Shapes painted together.
 #[derive(Debug, Serialize)]
 pub struct Layer {
-    /// See [`paint_name`].
+    /// A role's name ("ink", "page", "muted"...), or `#rrggbbaa`.
     pub paint: String,
     /// The line's width in points; `None` for filled shapes.
     pub stroke: Option<f32>,
@@ -77,7 +83,7 @@ pub struct Text {
     pub field: &'static str,
     /// The words.
     pub text: String,
-    /// See [`paint_name`].
+    /// A role's name ("ink", "page", "muted"...), or `#rrggbbaa`.
     pub paint: String,
     /// In points.
     pub size: f32,
@@ -112,55 +118,164 @@ fn is_translucent(paint: Paint) -> bool {
     }
 }
 
-/// How shapes are painted: what two of them must share to be one layer.
+/// How marks are painted: what two of them must share to be one layer.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Style {
     paint: Paint,
     stroke: Option<f32>,
 }
 
-/// A strip while it is filled.
-struct Drawing {
-    area: Rect,
-    layers: Vec<(Style, Layer)>,
+/// Something the engraver drew, as path data.
+#[derive(Clone, Debug)]
+struct Mark {
+    style: Style,
+    covers: Rect,
+    data: String,
+    /// It is a rectangle filling `covers`: a line along an axis, or a box.
+    straight: bool,
 }
 
-impl Drawing {
-    /// Paints `data`, which covers `covers`, over everything so far. It
-    /// joins the nearest layer of its style that nothing painted since
-    /// overlaps it in: a tab number's page-coloured box over the staff
-    /// lines and the number over the box end up as three layers for the
-    /// whole strip, not three for each number.
-    fn paint(&mut self, style: Style, covers: Rect, data: &dyn Fn(&mut String)) {
-        if !covers.intersects(&self.area) {
-            return;
+impl Mark {
+    fn filled(paint: Paint, shape: &Shape, straight: bool) -> Option<Mark> {
+        Some(Mark {
+            style: Style {
+                paint,
+                stroke: None,
+            },
+            covers: shape.bounds()?,
+            // Placed by its own coordinates: its first move is absolute.
+            data: shape.data().replacen('m', "M", 1),
+            straight,
+        })
+    }
+
+    fn hides(&self) -> bool {
+        self.straight && self.style.paint == Paint::Page
+    }
+}
+
+/// Whether two rectangles share more than an edge.
+fn overlap(a: &Rect, b: &Rect) -> bool {
+    const EDGE: f32 = 0.01;
+    a.x + EDGE < b.right()
+        && b.x + EDGE < a.right()
+        && a.y + EDGE < b.bottom()
+        && b.y + EDGE < a.bottom()
+}
+
+/// `marks` without the page-coloured boxes that hide only lines, and with
+/// those lines cut there. A box over anything else (a bar's colour, a slur)
+/// or over part of a line's thickness stays, in the page's colour.
+fn cut_lines(marks: Vec<&Mark>) -> Vec<Cow<'_, Mark>> {
+    let gaps: Vec<bool> = marks
+        .iter()
+        .enumerate()
+        .map(|(i, mark)| {
+            mark.hides()
+                && marks.iter().take(i).all(|under| {
+                    under.hides()
+                        || !overlap(&under.covers, &mark.covers)
+                        || (under.straight && remains(under.covers, &mark.covers).is_some())
+                })
+        })
+        .collect();
+    let mut out = Vec::with_capacity(marks.len());
+    for (i, mark) in marks.iter().enumerate() {
+        if gaps.get(i) == Some(&true) {
+            continue;
         }
+        let over = marks.iter().zip(&gaps).skip(i + 1);
+        let over: Vec<&Rect> = over
+            .filter(|(m, gap)| **gap && mark.straight && overlap(&mark.covers, &m.covers))
+            .map(|(m, _)| &m.covers)
+            .collect();
+        if over.is_empty() {
+            out.push(Cow::Borrowed(*mark));
+            continue;
+        }
+        let mut pieces = vec![mark.covers];
+        for gap in over {
+            pieces = pieces
+                .into_iter()
+                .flat_map(|piece| {
+                    if overlap(&piece, gap) {
+                        remains(piece, gap).unwrap_or_default()
+                    } else {
+                        vec![piece]
+                    }
+                })
+                .collect();
+        }
+        let pieces = pieces.into_iter().map(Shape::from_rect);
+        out.extend(
+            pieces
+                .filter_map(|shape| Mark::filled(mark.style.paint, &shape, true))
+                .map(Cow::Owned),
+        );
+    }
+    out
+}
+
+/// What `gap` leaves of a line it crosses from side to side; `None` when it
+/// doesn't, and the rest would not be a line.
+fn remains(line: Rect, gap: &Rect) -> Option<Vec<Rect>> {
+    let across = gap.y <= line.y && gap.bottom() >= line.bottom();
+    let down = gap.x <= line.x && gap.right() >= line.right();
+    let ends = if across {
+        [
+            Rect::new(line.x, line.y, gap.x - line.x, line.height),
+            Rect::new(gap.right(), line.y, line.right() - gap.right(), line.height),
+        ]
+    } else if down {
+        [
+            Rect::new(line.x, line.y, line.width, gap.y - line.y),
+            Rect::new(
+                line.x,
+                gap.bottom(),
+                line.width,
+                line.bottom() - gap.bottom(),
+            ),
+        ]
+    } else {
+        return None;
+    };
+    let kept = ends.into_iter().filter(|r| r.width > 0.0 && r.height > 0.0);
+    Some(kept.collect())
+}
+
+/// `marks` as layers, in painting order. A mark joins the nearest layer of
+/// its style that nothing painted since overlaps it in, so what is painted
+/// over what never changes, and a strip is a few layers however many notes
+/// it has.
+fn layers<'m>(marks: impl IntoIterator<Item = Cow<'m, Mark>>) -> Vec<Layer> {
+    let mut layers: Vec<(Style, Layer)> = Vec::new();
+    for mark in marks {
         let mut found = None;
-        if !is_translucent(style.paint) {
-            for (other, layer) in self.layers.iter_mut().rev() {
-                if *other == style {
+        if !is_translucent(mark.style.paint) {
+            for (style, layer) in layers.iter_mut().rev() {
+                if *style == mark.style {
                     found = Some(layer);
                     break;
                 }
-                if layer.boxes.iter().any(|b| b.intersects(&covers)) {
+                if layer.boxes.iter().any(|b| b.intersects(&mark.covers)) {
                     break;
                 }
             }
         }
         if let Some(layer) = found {
-            data(&mut layer.data);
-            layer.boxes.push(covers);
-            return;
+            layer.data.push_str(&mark.data);
+            layer.boxes.push(mark.covers);
+            continue;
         }
-        let mut layer = Layer {
-            paint: paint_name(style.paint),
-            stroke: style.stroke,
-            data: String::new(),
-            boxes: vec![covers],
+        let layer = Layer {
+            paint: paint_name(mark.style.paint),
+            stroke: mark.style.stroke,
+            data: mark.data.clone(),
+            boxes: vec![mark.covers],
         };
-        data(&mut layer.data);
-        self.layers.push((style, layer));
+        layers.push((mark.style, layer));
     }
+    layers.into_iter().map(|(_, layer)| layer).collect()
 }
 
 /// A glyph at one size: its path data and the box it fills, both from its
@@ -212,25 +327,18 @@ impl Writer {
         options: &Options,
         scale: f32,
     ) -> Vec<Strip> {
-        let mut drawings: Vec<Drawing> = areas
-            .into_iter()
-            .map(|area| Drawing {
-                area,
-                layers: Vec::new(),
-            })
-            .collect();
+        let mut marks = Vec::new();
         let mut texts = Vec::new();
         let mut items = page.items.as_slice();
         while let Some((item, rest)) = items.split_first() {
             items = rest;
             match item {
-                Item::Glyphs(_) => {
-                    let taken = field_text(item, rest, options);
-                    if let Some((text, covers, segments)) = taken {
+                Item::Glyphs(run) => {
+                    if let Some((text, covers, runs)) = field_text(item, rest, options) {
                         texts.push((text, covers));
-                        items = rest.get(segments - 1..).unwrap_or_default();
-                    } else if let Item::Glyphs(run) = item {
-                        self.run(&mut drawings, run, fonts);
+                        items = rest.get(runs - 1..).unwrap_or_default();
+                    } else {
+                        self.run(&mut marks, run, fonts);
                     }
                 }
                 Item::Line {
@@ -238,94 +346,78 @@ impl Writer {
                     to,
                     width,
                     paint,
-                } => fill(&mut drawings, *paint, &Shape::from_line(*from, *to, *width)),
-                Item::Rect { rect, paint } => {
-                    fill(&mut drawings, *paint, &Shape::from_rect(*rect));
-                }
-                Item::Path {
-                    path,
-                    fill: filled,
-                    stroke,
                 } => {
-                    if let Some(paint) = filled {
-                        fill(&mut drawings, *paint, &Shape::from_path(path));
+                    let straight = from.x == to.x || from.y == to.y;
+                    let shape = Shape::from_line(*from, *to, *width);
+                    marks.extend(Mark::filled(*paint, &shape, straight));
+                }
+                Item::Rect { rect, paint } => {
+                    marks.extend(Mark::filled(*paint, &Shape::from_rect(*rect), true));
+                }
+                Item::Path { path, fill, stroke } => {
+                    if let Some(paint) = fill {
+                        marks.extend(Mark::filled(*paint, &Shape::from_path(path), false));
                     }
                     if let Some((width, paint)) = stroke {
-                        let style = Style {
-                            paint: *paint,
-                            stroke: Some(*width),
-                        };
-                        let data = stroke_data(path);
-                        for d in &mut drawings {
-                            d.paint(style, item.bounds(), &|out| out.push_str(&data));
-                        }
+                        marks.push(Mark {
+                            style: Style {
+                                paint: *paint,
+                                stroke: Some(*width),
+                            },
+                            covers: item.bounds(),
+                            data: stroke_data(path),
+                            straight: false,
+                        });
                     }
                 }
                 // Only a plugin's canvas holds pictures, never a score.
                 Item::Image { .. } => {}
             }
         }
-        drawings
+        areas
             .into_iter()
-            .map(|d| Strip {
-                width: (d.area.width * scale).round(),
-                height: (d.area.height * scale).round(),
-                view_box: [d.area.x, d.area.y, d.area.width, d.area.height],
-                texts: texts
-                    .iter()
-                    .filter(|(_, covers)| covers.intersects(&d.area))
-                    .map(|(text, _)| text.clone())
-                    .collect(),
-                layers: d.layers.into_iter().map(|(_, layer)| layer).collect(),
+            .map(|area| {
+                let inside = marks.iter().filter(|m| m.covers.intersects(&area));
+                let texts = texts.iter().filter(|(_, covers)| covers.intersects(&area));
+                Strip {
+                    width: (area.width * scale).round(),
+                    height: (area.height * scale).round(),
+                    view_box: [area.x, area.y, area.width, area.height],
+                    layers: layers(cut_lines(inside.collect())),
+                    texts: texts.map(|(text, _)| text.clone()).collect(),
+                }
             })
             .collect()
     }
 
-    fn run(&mut self, drawings: &mut [Drawing], run: &GlyphRun, fonts: &FontSet) {
-        let style = Style {
-            paint: run.paint,
-            stroke: None,
-        };
+    fn run(&mut self, marks: &mut Vec<Mark>, run: &GlyphRun, fonts: &FontSet) {
         for g in &run.glyphs {
             let glyph = self
                 .glyphs
                 .entry((run.font, g.id, run.size.to_bits()))
                 .or_insert_with(|| outline(fonts, run.font, g.id, run.size));
-            let Some((data, covers)) = glyph else {
+            let Some((outline, covers)) = glyph else {
                 continue;
             };
             let at = Point::new(run.origin.x + g.x, run.origin.y);
-            let covers = Rect::new(
-                covers.x + at.x,
-                covers.y + at.y,
-                covers.width,
-                covers.height,
-            );
-            for d in drawings.iter_mut() {
-                d.paint(style, covers, &|out| {
-                    Pen::default().absolute(out, 'M', &[at]);
-                    out.push_str(data);
-                });
-            }
+            let mut data = String::with_capacity(outline.len() + 16);
+            Pen::default().absolute(&mut data, 'M', &[at]);
+            data.push_str(outline);
+            marks.push(Mark {
+                style: Style {
+                    paint: run.paint,
+                    stroke: None,
+                },
+                covers: Rect::new(
+                    covers.x + at.x,
+                    covers.y + at.y,
+                    covers.width,
+                    covers.height,
+                ),
+                data,
+                straight: false,
+            });
         }
-    }
-}
-
-fn fill(drawings: &mut [Drawing], paint: Paint, shape: &Shape) {
-    let Some(covers) = shape.bounds() else {
-        return;
-    };
-    let data = shape.data();
-    let style = Style {
-        paint,
-        stroke: None,
-    };
-    for d in drawings {
-        d.paint(style, covers, &|out| {
-            // Placed by its own coordinates: its first move is absolute.
-            out.push('M');
-            out.push_str(data.trim_start_matches('m'));
-        });
     }
 }
 

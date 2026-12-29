@@ -10,6 +10,8 @@
 	--oxiguitar-muted: var(--text-muted);
 	--oxiguitar-accent: var(--interactive-accent);
 	--oxiguitar-warning: rgba(var(--color-red-rgb), 0.22);
+	/* Apart from the text above and below, as a paragraph is. */
+	margin-block: var(--p-spacing, 1rem);
 }
 
 /* OxiGuitar's light and dark pages. */
@@ -29,13 +31,17 @@
 	--oxiguitar-warning: #ff4d4d4c;
 }
 
-.oxiguitar-sheet {
+/* Following Obsidian, a tab has no background: it may stand in a callout, a
+   quote or a canvas card. */
+.oxiguitar-light > .oxiguitar-sheet,
+.oxiguitar-dark > .oxiguitar-sheet {
 	background-color: var(--oxiguitar-page);
 }
 
 /* The browser draws a strip when it comes near the screen, and prints all. */
 .oxiguitar-strip {
 	content-visibility: auto;
+	break-inside: avoid;
 	width: min(100%, var(--oxiguitar-width));
 	aspect-ratio: var(--oxiguitar-ratio);
 }
@@ -72,10 +78,6 @@
 .oxiguitar-parchment .oxiguitar-strip {
 	max-width: 100%;
 	width: var(--oxiguitar-width);
-}
-
-.oxiguitar-page .oxiguitar-strip {
-	break-inside: avoid;
 }
 
 .oxiguitar path {

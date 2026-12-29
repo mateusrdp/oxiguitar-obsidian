@@ -13,19 +13,38 @@ const reference = (name: string) => read(`fixtures/reference/${name}.gp`);
 const LONG = reference("page-breaks");
 const PROGRAM = readFileSync("main.js", "utf8");
 
-// The variables the plugin takes from Obsidian's themes.
+// Obsidian's variables and the shapes of what stands around a code block.
 const THEME = `
 	:root { --text-normal: rgb(34, 34, 34); --background-primary: rgb(255, 255, 255);
-		--text-muted: rgb(110, 110, 110); --font-text: serif; --size-4-4: 16px; }
+		--text-muted: rgb(110, 110, 110); --font-text: serif; --size-4-4: 16px; --p-spacing: 16px; }
 	.theme-dark { --text-normal: rgb(218, 218, 218); --background-primary: rgb(30, 30, 30); }
-	body { margin: 0; background: var(--background-primary); }
-	main { max-width: 700px; margin: 0 auto; padding: 0 16px; }`;
+	body { margin: 0; background: var(--background-primary); color: var(--text-normal); font: 16px/1.5 serif; }
+	main { max-width: 700px; margin: 0 auto; padding: 0 16px; }
+	p, table, ul { margin-block: var(--p-spacing); }
+	.callout { background: rgba(8, 109, 221, 0.1); padding: 12px 12px 12px 24px; border-radius: 4px; }
+	blockquote { margin: 16px 0; padding-left: 24px; border-left: 2px solid rgb(8, 109, 221); }`;
+
+// A tab is one thing among a note's others, never a page of its own, so every
+// test shows its tab inside this note. The empty divs are where code blocks go.
+const NOTE = `
+	<h1>Practice</h1>
+	<p id="before">Slow at first, then with the <strong>metronome</strong> at <code>96</code>.</p>
+	<div id="here"></div>
+	<p id="after">The bend in bar one goes up a whole tone. See <a href="#">Bends</a>.</p>
+	<h2>This week</h2>
+	<ul><li>Alternate picking<div id="in-list"></div></li><li>Scales</li></ul>
+	<div class="callout"><p>Watch the third finger:</p><div id="in-callout"></div><p>Then rest.</p></div>
+	<blockquote><p>Play it like you mean it.</p><div id="in-quote"></div></blockquote>
+	<table><tr><th>Day</th><th>Tempo</th></tr><tr><td>Monday</td><td>80</td></tr></table>
+	<pre><code>an ordinary code block</code></pre>
+	<div id="at-end"></div>
+	<p id="last">More on Thursday.</p>`;
 
 async function start(page: Page, saved: unknown = null): Promise<void> {
 	await page.route("http://vault.test/", (route) =>
 		route.fulfill({
 			contentType: "text/html",
-			body: `<!doctype html><style>${THEME}${readFileSync("styles.css", "utf8")}</style><main></main>`,
+			body: `<!doctype html><style>${THEME}${readFileSync("styles.css", "utf8")}</style><main>${NOTE}</main>`,
 		}),
 	);
 	await page.goto("http://vault.test/");
@@ -41,8 +60,11 @@ async function start(page: Page, saved: unknown = null): Promise<void> {
 	);
 }
 
-const show = (page: Page, source: string, note = "Songs/Practice.md") =>
-	page.evaluate(([note, source]) => (window as any).showBlock(note, source), [note, source] as const);
+const show = (page: Page, source: string, note = "Songs/Practice.md", place = "#here") =>
+	page.evaluate(
+		([note, source, place]) => (window as any).showBlock(note, source, place),
+		[note, source, place] as const,
+	);
 
 const set = (page: Page, key: string, value: unknown) =>
 	page.evaluate(
@@ -59,7 +81,7 @@ test("shows a tab as wide as the note", async ({ page }) => {
 	await start(page);
 	await show(page, "Tabs/song.gp\n");
 	await expect(text(page, "OxiGuitar Test Song")).toBeVisible();
-	const note = await page.locator("main > div").boundingBox();
+	const note = await page.locator("#before").boundingBox();
 	await expect.poll(async () => (await strips(page).first().boundingBox())?.width).toBe(note?.width);
 	expect(await wide(page)).toBe(false);
 	await expect(page.getByRole("img", { name: /OxiGuitar Test Song/ })).toBeVisible();
@@ -85,6 +107,72 @@ test("skips what is off the screen", async ({ page }) => {
 	expect(await height()).toBe(before);
 });
 
+test("stands among the note's other text", async ({ page }) => {
+	await start(page);
+	const others = page.locator("main h1, main h2, main p, main ul, main table, main pre, main strong");
+	const looks = () =>
+		others.evaluateAll((all) =>
+			all.map((el) => {
+				const { font, color, margin, textAlign } = getComputedStyle(el);
+				return [font, color, margin, textAlign].join(" ");
+			}),
+		);
+	const before = await looks();
+	const places = ["#here", "#in-list", "#in-callout", "#in-quote", "#at-end"];
+	const songs = ["Tabs/song.gp", "Tabs/long.gp"];
+	for (const [i, place] of places.entries()) {
+		await show(page, songs[i % 2] ?? "", "Songs/Practice.md", place);
+	}
+	const tabs = page.locator(".oxiguitar");
+	await expect(tabs).toHaveCount(places.length);
+
+	// Each as wide as the room it stands in, which a list or a callout narrows.
+	const rooms = () =>
+		tabs.evaluateAll((all) =>
+			all.map((el) => {
+				const strip = el.querySelector(".oxiguitar-strip")?.getBoundingClientRect();
+				return Math.abs((strip?.width ?? 0) - el.getBoundingClientRect().width) < 1;
+			}),
+		);
+	await expect.poll(rooms).toEqual(places.map(() => true));
+	expect(await wide(page)).toBe(false);
+
+	// What stands before and after keeps clear of it, and keeps its looks.
+	const clear = await page.evaluate(() =>
+		[...document.querySelectorAll(".oxiguitar")].every((tab) => {
+			const block = tab.parentElement;
+			const box = tab.getBoundingClientRect();
+			const above = block?.previousElementSibling?.getBoundingClientRect();
+			const below = block?.nextElementSibling?.getBoundingClientRect();
+			return (!above || above.bottom + 8 <= box.top) && (!below || below.top - 8 >= box.bottom);
+		}),
+	);
+	expect(clear).toBe(true);
+	expect(await looks()).toEqual(before);
+
+	// In a callout the callout's colour shows through: no box behind a number.
+	await expect(page.locator(".callout .oxiguitar-sheet")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+	await expect(page.locator(".oxiguitar-fill-page")).toHaveCount(0);
+
+	// Five tabs, one worker.
+	expect(page.workers()).toHaveLength(1);
+	await page.screenshot({
+		path: `target/screens/${test.info().project.name}-note.png`,
+		fullPage: true,
+	});
+});
+
+test("changing one tab's song leaves the others alone", async ({ page }) => {
+	await start(page);
+	await show(page, "Tabs/song.gp");
+	await show(page, "Tabs/long.gp", "Songs/Practice.md", "#in-callout");
+	const other = page.locator(".oxiguitar").first();
+	const drawn = await other.locator("svg").first().elementHandle();
+	await page.evaluate((song) => (window as any).vault.put("Songs/Tabs/long.gp", song), SONG);
+	await expect(page.locator(".callout svg text", { hasText: "OxiGuitar Test Song" })).toBeVisible();
+	expect(await drawn?.evaluate((el) => el.isConnected)).toBe(true);
+});
+
 test("finds the file from the note's folder", async ({ page }) => {
 	await start(page);
 	for (const [note, source] of [
@@ -106,10 +194,12 @@ test("says what is wrong", async ({ page }) => {
 	await show(page, "none.gp");
 	await expect(message).toHaveText("Songs/none.gp is not in this vault.");
 	for (const wrong of ["", "a.gp\nb.gp", "../../outside.gp"]) {
+		await page.evaluate(() => (window as any).closeBlock());
 		await show(page, wrong);
 		await expect(message).toContainText("one .gp file");
 	}
 	await page.evaluate(() => (window as any).vault.put("Songs/text.gp", btoa("not a song")));
+	await page.evaluate(() => (window as any).closeBlock());
 	await show(page, "text.gp");
 	await expect(message).toHaveText("Songs/text.gp: not a file format OxiGuitar knows");
 });
@@ -150,6 +240,7 @@ test("follows the theme without drawing again", async ({ page }) => {
 	const ink = page.locator("path.oxiguitar-fill-ink").first();
 	await expect(ink).toHaveCSS("fill", "rgb(34, 34, 34)");
 	const element = await ink.elementHandle();
+	await expect(page.locator(".oxiguitar-sheet")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 	await page.evaluate(() => document.body.classList.add("theme-dark"));
 	await expect(ink).toHaveCSS("fill", "rgb(218, 218, 218)");
 	expect(await element?.evaluate((el) => el.isConnected)).toBe(true);
@@ -317,4 +408,36 @@ test("prints every strip", async ({ page, browserName }) => {
 	await expect(strips(page).first()).toBeVisible();
 	const pdf = await page.pdf({ path: `target/screens/${test.info().project.name}.pdf` });
 	expect(pdf.length).toBeGreaterThan(20_000);
+});
+
+test("is drawn by the time it is scrolled to", async ({ page }) => {
+	await start(page);
+	await show(page, "Tabs/long.gp");
+	await show(page, "Tabs/song.gp", "Songs/Practice.md", "#in-callout");
+	const callout = page.locator(".callout");
+	await callout.scrollIntoViewIfNeeded();
+	// The staff lines are there: some of the picture is as dark as the ink.
+	const path = `target/screens/${test.info().project.name}-callout.png`;
+	const shot = (await callout.screenshot({ path })).toString("base64");
+	const dark = await page.evaluate(async (shot) => {
+		const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
+		const canvas = new OffscreenCanvas(image.width, image.height);
+		const context = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
+		context.drawImage(image, 0, 0);
+		// Below the callout's first line of text, where only the tab is.
+		const top = Math.round(image.height * 0.3);
+		const { data } = context.getImageData(0, top, image.width, Math.round(image.height * 0.4));
+		return data.filter((value, i) => i % 4 === 0 && value < 80).length;
+	}, shot);
+	expect(dark).toBeGreaterThan(2000);
+});
+
+test("the renderer is tested with the defaults the plugin has", async ({ page }) => {
+	await start(page);
+	const { colours: _, fields, ...engraver } = await page.evaluate(() => (window as any).plugin.settings);
+	for (const style of Object.values(fields) as Record<string, unknown>[])
+		for (const part of ["font", "bold", "italic", "underline"]) delete style[part];
+	expect({ ...engraver, fields }).toEqual(
+		JSON.parse(readFileSync("tests/default-settings.json", "utf8")),
+	);
 });

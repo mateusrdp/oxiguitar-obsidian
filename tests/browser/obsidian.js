@@ -116,8 +116,8 @@
 		window.plugin = new module.exports.default({ vault: window.vault }, saved);
 		await window.plugin.load();
 	};
-	/** Shows a code block as Obsidian does: filled first, then attached. */
-	window.showBlock = async (note, source) => {
+	/** Shows a code block at `place` as Obsidian does: filled, then attached. */
+	window.showBlock = async (note, source, place) => {
 		const el = window.createDiv({ cls: `block-language-${window.plugin.language}` });
 		const children = [];
 		const context = {
@@ -128,10 +128,10 @@
 			},
 		};
 		await window.plugin.handler(source, el, context);
-		document.querySelector("main").append(el);
+		document.querySelector(place).replaceWith(el);
 		window.closeBlock = () => {
 			for (const child of children) child.unload();
-			el.remove();
+			el.replaceWith(window.createDiv({ attr: { id: place.slice(1) } }));
 		};
 	};
 })();

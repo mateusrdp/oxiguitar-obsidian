@@ -46,6 +46,14 @@ all = { level = "warn", priority = -1 }
 dbg_macro = "warn"
 todo = "warn"
 
+# The tests compare every pixel of hundreds of pictures: unoptimised, that
+# takes 20 times as long as this.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
 [profile.release]
 # Fat LTO drops the fonts and code the renderer never uses: the module is
 # downloaded and compiled on tablets, so size counts as much as speed.

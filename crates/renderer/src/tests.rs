@@ -237,6 +237,26 @@ fn a_strip_is_a_few_paths() {
     }
 }
 
+/// A tab in a callout or a list shows what is behind it: no fret number
+/// brings a box of the page's colour along.
+#[test]
+fn a_tab_has_no_background() {
+    let mut engraver = Engraver::new().unwrap();
+    for file in references() {
+        for layout in LAYOUTS {
+            let tab = engraver.engrave(&song(&file), &settings(layout, Tracks::All), WIDTH);
+            for layer in tab
+                .sheets
+                .iter()
+                .flat_map(|s| &s.strips)
+                .flat_map(|s| &s.layers)
+            {
+                assert_ne!(layer.paint, "page", "{}: {}", file.display(), layer.data);
+            }
+        }
+    }
+}
+
 #[test]
 fn the_browser_draws_the_score_s_own_text() {
     let mut song = test_song();

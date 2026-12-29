@@ -37,7 +37,7 @@ export class OxiGuitarSettingTab extends PluginSettingTab {
 				items: [
 					{
 						name: "Tracks",
-						desc: "Every track of a long song is much more to draw: expect slower scrolling on a tablet.",
+						desc: "All the tracks of a long song take about twice as long to open.",
 						control: {
 							type: "dropdown",
 							key: "tracks",
