@@ -3,7 +3,7 @@ import obsidianmd from "eslint-plugin-obsidianmd";
 
 // The rules Obsidian's directory reviews plugins with.
 export default defineConfig([
-  globalIgnores(["target", "main.js", "scripts", "tests", "docs", "*.config.mjs", "*.config.ts"]),
+  globalIgnores(["target", "pkg", "main.js", "scripts", "tests", "docs", "*.config.mjs", "*.config.ts"]),
   ...obsidianmd.configs.recommended,
   { languageOptions: { parserOptions: { projectService: true } } },
 ]);

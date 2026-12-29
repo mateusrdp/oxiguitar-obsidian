@@ -41,7 +41,6 @@
 /* The browser draws a strip when it comes near the screen, and prints all. */
 .oxiguitar-strip {
 	content-visibility: auto;
-	break-inside: avoid;
 	width: min(100%, var(--oxiguitar-width));
 	aspect-ratio: var(--oxiguitar-ratio);
 }

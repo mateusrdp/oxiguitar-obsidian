@@ -26,4 +26,5 @@ The `browser` stage runs the built plugin inside a note with headings, paragraph
 | Printing | A printed note has its tabs. | `stage:browser` |
 | Damaged files | A sentence, never a crash. | `what_is_not_a_guitar_pro_file_is_refused_in_words` |
 | Releases | The three files Obsidian downloads, the same as a zip, and their checksums, for the manifest's version only. | `stage:pack` |
+| Builds without Rust | From the compiled renderer in `pkg/`, which is byte for byte what the Rust source builds. | `stage:renderer`, `stage:plugin build` |
 | Obsidian's own rules | The checks its directory reviews plugins with. | `stage:plugin lint` |

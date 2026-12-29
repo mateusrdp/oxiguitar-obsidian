@@ -4,8 +4,8 @@
 // The worker: the renderer, off the window's thread, so that opening a long
 // song never holds up scrolling or typing.
 
-import module from "../target/renderer/renderer.wasm.gz";
-import init, { Engraver, Song } from "../target/renderer/renderer.js";
+import module from "../pkg/renderer.wasm.gz";
+import init, { Engraver, Song } from "../pkg/renderer.js";
 import type { Request, Response as Answer } from "./messages";
 
 async function start(): Promise<Engraver> {

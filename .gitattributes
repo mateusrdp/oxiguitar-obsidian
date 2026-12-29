@@ -1,0 +1,3 @@
+# Built by scripts/build-wasm.mjs and compared byte for byte: git must not
+# touch its line endings.
+/pkg/** -text linguist-generated

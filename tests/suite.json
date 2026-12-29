@@ -6,6 +6,18 @@
   },
   "stages": [
     {
+      "name": "renderer",
+      "run": [
+        "npm",
+        "run",
+        "check:wasm"
+      ],
+      "needs": [
+        "npm"
+      ],
+      "doc": "the committed `pkg/` is, byte for byte, what `crates/` builds (`npm run check:wasm`)"
+    },
+    {
       "name": "plugin build",
       "run": [
         "npm",
@@ -15,7 +27,7 @@
       "needs": [
         "npm"
       ],
-      "doc": "the renderer as WebAssembly, the types and the bundle (`npm run build`)"
+      "doc": "the types and the bundle, without Rust (`npm run build`)"
     },
     {
       "name": "plugin lint",
