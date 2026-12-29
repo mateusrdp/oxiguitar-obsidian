@@ -1,5 +1,5 @@
-# oxiguitar-obsidian: Guitar Pro tabs in Obsidian notes. This workspace is the
-# renderer, OxiGuitar's own reader and engraver compiled to WebAssembly; the
+# oxiguitar-obsidian: Guitar Pro tabs and alphaTex in Obsidian notes. This
+# workspace is the renderer, OxiGuitar's own readers and engraver compiled to WebAssembly; the
 # Obsidian plugin around it is TypeScript (src/, package.json).
 [workspace]
 resolver = "3"
@@ -16,13 +16,14 @@ repository = "https://github.com/mateusrdp/oxiguitar-obsidian"
 publish = false
 
 [workspace.dependencies]
-# OxiGuitar's engraver and its Guitar Pro reader, each at the tag of its
-# newest release. Nothing of OxiGuitar's is on crates.io.
+# OxiGuitar's engraver and its Guitar Pro and alphaTex readers, each at the
+# tag of its newest release. Nothing of OxiGuitar's is on crates.io.
 oxiguitar-display = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
 oxiguitar-layout = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
 oxiguitar-model = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
 oxiguitar-render = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
 oxiguitar-formats = { git = "https://github.com/mateusrdp/oxiguitar-guitarpro", tag = "v1.0.0", default-features = false }
+oxiguitar-alphatex = { git = "https://github.com/mateusrdp/oxiguitar-alphatex", tag = "v1.0.0" }
 # Glyph outlines. The version oxiguitar-display takes: its `FontRef` is part
 # of that crate's interface.
 skrifa = "0.42.1"

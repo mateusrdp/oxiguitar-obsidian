@@ -6,6 +6,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `alphatex` code blocks: music written in the note itself, as alphaTex, with every track that is in the block. A mistake is shown with its line and column. The idea is from [Tab Flow](https://github.com/LIUBINfighter/Obsidian-Tab-Flow), and alphaTex from [alphaTab](https://alphatab.net).
+- Bars that OxiGuitar copied as alphaTex show as those bars alone: no title, tuning, tempo, chord diagrams or bar numbers around them.
+
 ## [1.0.1] - 2026-12-29
 
 ### Changed

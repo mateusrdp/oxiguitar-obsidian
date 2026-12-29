@@ -1,6 +1,6 @@
 # Architecture and strategy
 
-OxiGuitar's own Guitar Pro reader and engraver, unchanged and at a released version, are compiled to WebAssembly. There is no second implementation to keep in step.
+OxiGuitar's own Guitar Pro and alphaTex readers and its engraver, unchanged and at a released version, are compiled to WebAssembly. There is no second implementation to keep in step.
 
 1. **The plugin** (`src/`, TypeScript) finds the file, watches it and the note's width, and holds the settings.
 2. **A worker** (`src/worker.ts`) reads and engraves off the window's thread, so a long song never holds up typing or scrolling. It starts with the first tab you open.
@@ -24,7 +24,9 @@ Measured on the largest songs of a private collection, in Chrome slowed down six
 
 ## Current limitations
 
-- Guitar Pro 7 and 8 files only.
+- Guitar Pro 7 and 8 files, and alphaTex in the note. An `.atex` file in the vault isn't shown.
+- The time signature at the start and the closing bar line at the end are always drawn, on copied bars too.
+- An `alphatex` block that has a title shows its tuning even where the text hides it.
 - Settings are for every tab, not for one note or one block.
 - A field's text in a font much wider than Noto Sans can run into its neighbour.
 
