@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-29
+
 ### Changed
 
 - `npm run build` no longer needs Rust: the compiled renderer is in the repository, in `pkg/`, and CI checks that it is what the Rust source builds.
