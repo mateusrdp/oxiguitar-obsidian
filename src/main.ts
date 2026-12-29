@@ -8,6 +8,8 @@ import { DEFAULT_SETTINGS, merge, type Settings } from "./settings";
 import { OxiGuitarSettingTab } from "./settings-tab";
 import { type Source, TabView } from "./view";
 
+type Show = Parameters<Plugin["registerMarkdownCodeBlockProcessor"]>[1];
+
 export default class OxiGuitarPlugin extends Plugin {
 	override settings: Settings = DEFAULT_SETTINGS;
 	readonly renderer = new Renderer();
@@ -16,16 +18,14 @@ export default class OxiGuitarPlugin extends Plugin {
 	override async onload(): Promise<void> {
 		this.settings = merge(DEFAULT_SETTINGS, await this.loadData());
 		this.registerMarkdownCodeBlockProcessor("oxiguitar", (source, el, context) =>
-			this.showFile(source, el, context),
+			this.showGuitarPro(source, el, context),
 		);
-		try {
-			this.registerMarkdownCodeBlockProcessor("alphatex", (source, el, context) =>
-				this.showAlphatex(source, el, context),
-			);
-		} catch {
-			// Obsidian lets one plugin have a language. Where another one draws
-			// alphaTex already, its blocks are its own and the files still ours.
-		}
+		this.showUnlessTaken("musicxml", (source, el, context) =>
+			this.showMusicxml(source, el, context),
+		);
+		this.showUnlessTaken("alphatex", (source, el, context) =>
+			this.showAlphatex(source, el, context),
+		);
 		this.addSettingTab(new OxiGuitarSettingTab(this.app, this));
 		this.register(() => this.renderer.stop());
 	}
@@ -37,18 +37,52 @@ export default class OxiGuitarPlugin extends Plugin {
 		await this.saveData(settings);
 	}
 
-	private async showFile(
+	/**
+	 * Obsidian lets one plugin have a language. Where another one draws this
+	 * one already, its blocks are its own and all others still ours.
+	 */
+	private showUnlessTaken(language: string, show: Show): void {
+		try {
+			this.registerMarkdownCodeBlockProcessor(language, show);
+		} catch {
+			// Taken.
+		}
+	}
+
+	private async showGuitarPro(
 		source: string,
 		el: HTMLElement,
 		context: MarkdownPostProcessorContext,
 	): Promise<void> {
-		const written = source.trim();
-		const path = resolvePath(context.sourcePath, written);
-		if (written === "" || written.includes("\n") || path === null) {
+		const path = onePath(source, context);
+		if (path === null) {
 			say(el, "Write the path of one .gp file here, relative to this note.");
 			return;
 		}
-		await this.show({ path }, el, context);
+		await this.show({ language: "guitar-pro", path }, el, context);
+	}
+
+	private async showMusicxml(
+		source: string,
+		el: HTMLElement,
+		context: MarkdownPostProcessorContext,
+	): Promise<void> {
+		const language = "musicxml";
+		const text = source.trim();
+		// XML starts with this, and no path does.
+		if (text.startsWith("<")) {
+			await this.show({ language, text }, el, context);
+			return;
+		}
+		const path = onePath(source, context);
+		if (path === null) {
+			say(
+				el,
+				"Paste MusicXML here, or write the path of one .musicxml or .mxl file, relative to this note.",
+			);
+			return;
+		}
+		await this.show({ language, path }, el, context);
 	}
 
 	private async showAlphatex(
@@ -60,7 +94,7 @@ export default class OxiGuitarPlugin extends Plugin {
 			say(el, "Write alphaTex here, such as 3.3 5.3 7.3 5.3");
 			return;
 		}
-		await this.show({ alphatex: source }, el, context);
+		await this.show({ language: "alphatex", text: source }, el, context);
 	}
 
 	/**
@@ -78,6 +112,13 @@ export default class OxiGuitarPlugin extends Plugin {
 		context.addChild(view);
 		await view.refresh();
 	}
+}
+
+/** The file a block names, or null if it doesn't name one in the vault. */
+function onePath(source: string, context: MarkdownPostProcessorContext): string | null {
+	const written = source.trim();
+	if (written === "" || written.includes("\n")) return null;
+	return resolvePath(context.sourcePath, written);
 }
 
 function say(el: HTMLElement, text: string): void {

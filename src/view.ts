@@ -4,7 +4,7 @@
 import { MarkdownRenderChild, type TAbstractFile } from "obsidian";
 import { drawTab } from "./draw";
 import type OxiGuitarPlugin from "./main";
-import type { Written } from "./messages";
+import type { Language, Written } from "./messages";
 import { engraverSettings } from "./settings";
 
 /**
@@ -13,8 +13,14 @@ import { engraverSettings } from "./settings";
  */
 const READABLE_WIDTH = 700;
 
-/** Where a tab's song is: in a file of the vault, or in the note, as alphaTex. */
-export type Source = { path: string } | { alphatex: string };
+/** Where a tab's song is: in a file of the vault, or in the note. */
+export type Source = { language: Language } & ({ path: string } | { text: string });
+
+const NAMES: Record<Language, string> = {
+	"guitar-pro": "Guitar Pro",
+	musicxml: "MusicXML",
+	alphatex: "alphaTex",
+};
 
 /** One code block's tab. */
 export class TabView extends MarkdownRenderChild {
@@ -109,7 +115,7 @@ export class TabView extends MarkdownRenderChild {
 			try {
 				await this.draw();
 			} catch (error) {
-				const what = "path" in this.source ? this.source.path : "alphaTex";
+				const what = "path" in this.source ? this.source.path : NAMES[this.source.language];
 				this.say(`${what}: ${error instanceof Error ? error.message : String(error)}`);
 			}
 		}
@@ -134,14 +140,15 @@ export class TabView extends MarkdownRenderChild {
 
 	/** The song as it is written, or null once the tab says that it isn't there. */
 	private async read(): Promise<Written | null> {
-		if ("alphatex" in this.source) return this.source.alphatex;
+		const { language } = this.source;
+		if ("text" in this.source) return { language, data: this.source.text };
 		const { vault } = this.plugin.app;
 		const file = vault.getFileByPath(this.source.path);
 		if (!file) {
 			this.say(`${this.source.path} is not in this vault.`);
 			return null;
 		}
-		return vault.readBinary(file);
+		return { language, data: await vault.readBinary(file) };
 	}
 
 	private say(message: string): void {

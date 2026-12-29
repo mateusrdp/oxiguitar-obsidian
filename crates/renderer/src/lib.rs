@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors
 
-//! The Obsidian plugin's renderer: reads a Guitar Pro 7 or 8 file, or
-//! alphaTex, with OxiGuitar's readers and engraves it with OxiGuitar's engraver, so a tab in
-//! a note looks as it does in OxiGuitar. Compiled to WebAssembly and run in
+//! The Obsidian plugin's renderer: reads a Guitar Pro 7 or 8 file, MusicXML
+//! or alphaTex with OxiGuitar's readers and engraves it with OxiGuitar's
+//! engraver, so a tab in a note looks as it does in OxiGuitar. Compiled to WebAssembly and run in
 //! a worker (`src/worker.ts`); an ordinary Rust library for the tests.
 
-use oxiguitar_alphatex::Hidden;
 use oxiguitar_display::{FontSet, fonts::BRAVURA_METADATA, smufl::Metadata};
 use oxiguitar_model::Score;
 use serde::Serialize;
@@ -38,8 +37,12 @@ pub struct Tab {
 #[derive(Debug)]
 pub struct Song {
     score: Score,
-    /// It is written in the note, and this is what it hides.
-    in_note: Option<Hidden>,
+    /// It is written in the note, and not in a file.
+    in_note: bool,
+    /// It asks not to show its tunings.
+    hides_tuning: bool,
+    /// It asks not to show the numbers of its bars.
+    hides_bar_numbers: bool,
 }
 
 #[wasm_bindgen]
@@ -49,9 +52,44 @@ impl Song {
         oxiguitar_formats::read(data)
             .map(|file| Song {
                 score: file.score,
-                in_note: None,
+                in_note: false,
+                hides_tuning: false,
+                hides_bar_numbers: false,
             })
             .map_err(|e| e.to_string())
+    }
+
+    /// Reads the bytes of a MusicXML file, compressed or not.
+    #[wasm_bindgen(js_name = readMusicxml)]
+    pub fn read_musicxml(data: &[u8]) -> Result<Song, String> {
+        let mut song = oxiguitar_musicxml_plugin::read_score(data).map_err(|e| e.message)?;
+        // As OxiGuitar does when it opens one: most programs write notes and
+        // no strings or frets.
+        oxiguitar_edit::finger_pitched(&mut song.score);
+        oxiguitar_edit::plain_spellings(&mut song.score);
+        if song.hidden.tempo {
+            hide_tempo(&mut song.score);
+        }
+        Ok(Song {
+            score: song.score,
+            in_note: false,
+            hides_tuning: false,
+            hides_bar_numbers: song.hidden.bar_numbers,
+        })
+    }
+
+    /// Reads a song written in the note as MusicXML.
+    #[wasm_bindgen(js_name = readMusicxmlText)]
+    pub fn read_musicxml_text(text: &str) -> Result<Song, String> {
+        // The mark of UTF-8, which this is, whatever encoding the first line
+        // names: that was the file's it was copied from.
+        let song = Song::read_musicxml(format!("\u{feff}{text}").as_bytes())?;
+        Ok(Song {
+            in_note: true,
+            // MusicXML gives strings a tuning and has no word for showing it.
+            hides_tuning: true,
+            ..song
+        })
     }
 
     /// Reads a song written as alphaTex; the error says where in the text it
@@ -60,15 +98,21 @@ impl Song {
     pub fn read_alphatex(text: &str) -> Result<Song, String> {
         let mut song = oxiguitar_alphatex::read(text).map_err(|e| e.to_string())?;
         if song.hidden.tempo {
-            // The engraver marks the tempo a song starts in, and has no
-            // choice for it, but passes over one that is no tempo.
-            song.score.initial_tempo = 0.0;
+            hide_tempo(&mut song.score);
         }
         Ok(Song {
             score: song.score,
-            in_note: Some(song.hidden),
+            in_note: true,
+            hides_tuning: song.hidden.tuning,
+            hides_bar_numbers: song.hidden.bar_numbers,
         })
     }
+}
+
+/// The engraver marks the tempo a song starts in, and has no choice for it, but
+/// passes over one that is no tempo.
+fn hide_tempo(score: &mut Score) {
+    score.initial_tempo = 0.0;
 }
 
 impl Song {

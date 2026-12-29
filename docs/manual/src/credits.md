@@ -2,7 +2,9 @@
 
 | Project | Authors | What it does here | Licence |
 | --- | --- | --- | --- |
-| [OxiGuitar](https://github.com/mateusrdp/oxiguitar) and its [Guitar Pro](https://github.com/mateusrdp/oxiguitar-guitarpro) and [alphaTex](https://github.com/mateusrdp/oxiguitar-alphatex) plugins | Mateus Rocha de Paula and the OxiGuitar contributors | Reads and engraves the songs | GPL-3.0-or-later |
+| [OxiGuitar](https://github.com/mateusrdp/oxiguitar) and its [Guitar Pro](https://github.com/mateusrdp/oxiguitar-guitarpro), [MusicXML](https://github.com/mateusrdp/oxiguitar-musicxml) and [alphaTex](https://github.com/mateusrdp/oxiguitar-alphatex) plugins | Mateus Rocha de Paula and the OxiGuitar contributors | Reads and engraves the songs | GPL-3.0-or-later |
+| [musicxml](https://github.com/hedgetechllc/musicxml) | Will Hedgecock | Reads MusicXML | MIT |
+| [zip](https://github.com/zip-rs/zip2) and [zlib-rs](https://github.com/trifectatechfoundation/zlib-rs) | The zip-rs and zlib-rs contributors | Open compressed MusicXML and Guitar Pro files | MIT, Zlib |
 | [Bravura](https://github.com/steinbergmedia/bravura) | Steinberg Media Technologies | The music symbols | OFL-1.1 |
 | [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | The Noto Project Authors | Fret numbers and the text in the music | OFL-1.1 |
 | [skrifa](https://github.com/googlefonts/fontations) | Google Fonts and contributors | Reads the fonts' outlines | MIT OR Apache-2.0 |
