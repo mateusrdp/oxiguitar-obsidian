@@ -11,6 +11,8 @@ const read = (path: string) => readFileSync(path).toString("base64");
 const SONG = read("fixtures/oxiguitar-test-song.gp");
 const reference = (name: string) => read(`fixtures/reference/${name}.gp`);
 const LONG = reference("page-breaks");
+const ALPHATEX = readFileSync("fixtures/warm-up.atex", "utf8");
+const COPIED = readFileSync("fixtures/copied-bars.atex", "utf8");
 const PROGRAM = readFileSync("main.js", "utf8");
 
 // Obsidian's variables and the shapes of what stands around a code block.
@@ -64,6 +66,12 @@ const show = (page: Page, source: string, note = "Songs/Practice.md", place = "#
 	page.evaluate(
 		([note, source, place]) => (window as any).showBlock(note, source, place),
 		[note, source, place] as const,
+	);
+
+const showAlphatex = (page: Page, source: string, place = "#here") =>
+	page.evaluate(
+		([source, place]) => (window as any).showBlock("Songs/Practice.md", source, place, "alphatex"),
+		[source, place] as const,
 	);
 
 const set = (page: Page, key: string, value: unknown) =>
@@ -206,6 +214,63 @@ test("says what is wrong", async ({ page }) => {
 	await page.evaluate(() => (window as any).closeBlock());
 	await show(page, "text.gp");
 	await expect(message).toHaveText("Songs/text.gp: not a file format OxiGuitar knows");
+});
+
+test("shows alphaTex written in the note", async ({ page }) => {
+	await start(page);
+	await showAlphatex(page, ALPHATEX);
+	await expect(text(page, "Warm-up")).toBeVisible();
+	const note = await page.locator("#before").boundingBox();
+	await expect.poll(async () => (await strips(page).first().boundingBox())?.width).toBe(note?.width);
+	// Among others, a file's too, with the same settings and one worker.
+	await showAlphatex(page, ":8 5.1 8.1 5.2 8.2 5.3 7.3 5.4 7.4 |", "#in-callout");
+	await show(page, "Tabs/song.gp", "Songs/Practice.md", "#at-end");
+	await expect(page.locator(".oxiguitar")).toHaveCount(3);
+	expect(page.workers()).toHaveLength(1);
+	// Nothing was read from the vault for it, and a change there isn't its.
+	expect(await page.evaluate(() => (window as any).vault.reads)).toBe(1);
+	expect(await wide(page)).toBe(false);
+	await page.screenshot({
+		path: `target/screens/${test.info().project.name}-alphatex.png`,
+		fullPage: true,
+	});
+	await set(page, "header", false);
+	await expect(text(page, "Warm-up")).toHaveCount(0);
+});
+
+test("shows bars copied from OxiGuitar and nothing else", async ({ page }) => {
+	await start(page);
+	// Pasted as they are, with the settings as they come.
+	await showAlphatex(page, COPIED);
+	await expect(strips(page).first()).toBeVisible();
+	// No text field, and no room for a header over the music.
+	await expect(page.locator(".oxiguitar svg text")).toHaveCount(0);
+	await page.locator(".oxiguitar").screenshot({
+		path: `target/screens/${test.info().project.name}-copied.png`,
+	});
+	// The other way round: a word less, and the tuning is there.
+	const height = async () => (await page.locator(".oxiguitar-sheet").boundingBox())?.height ?? 0;
+	const alone = await height();
+	await page.evaluate(() => (window as any).closeBlock());
+	await showAlphatex(page, COPIED.replaceAll(" { hide }", ""));
+	await expect.poll(height).toBeGreaterThan(alone);
+});
+
+test("says where alphaTex is wrong", async ({ page }) => {
+	await start(page);
+	const message = page.locator(".oxiguitar-message").last();
+	await showAlphatex(page, ":8 3.3 5.3 |\n7.3{zz} 5.3");
+	await expect(message).toContainText("alphaTex: line 2, column 5");
+	await page.evaluate(() => (window as any).closeBlock());
+	await showAlphatex(page, " \n");
+	await expect(message).toContainText("Write alphaTex here");
+});
+
+test("leaves alphaTex to a plugin that has it already", async ({ page }) => {
+	await page.addInitScript(() => ((window as any).taken = new Set(["alphatex"])));
+	await start(page);
+	await show(page, "Tabs/song.gp");
+	await expect(text(page, "OxiGuitar Test Song")).toBeVisible();
 });
 
 test("follows the file: arrives, changes, goes", async ({ page }) => {

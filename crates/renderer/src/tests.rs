@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use oxiguitar_display::Theme;
-use oxiguitar_layout::PageField;
+use oxiguitar_layout::{BarNumbers, PageField};
 use oxiguitar_render::{Raster, View};
 use resvg::{tiny_skia, usvg};
 
@@ -117,7 +117,7 @@ fn svg(strip: &Strip) -> String {
 /// pixels a CSS pixel: the largest share of a strip's pixels that differ by
 /// more than antialiasing does.
 fn difference(engraver: &mut Engraver, song: &Song, settings: &Settings) -> Result<f64, String> {
-    let (options, scale) = settings.options(song.score(), WIDTH);
+    let (options, scale) = settings.options(song, WIDTH);
     let engraved =
         oxiguitar_layout::engrave(song.score(), &engraver.fonts, &engraver.metadata, &options);
     let tab = engraver.engrave(song, settings, WIDTH);
@@ -260,10 +260,10 @@ fn a_tab_has_no_background() {
 #[test]
 fn the_browser_draws_the_score_s_own_text() {
     let mut song = test_song();
-    song.0.info.title = "Prelude in F\u{266f} minor".to_owned();
-    song.0.info.artist = "\u{7434}".to_owned();
-    song.0.info.words = "Ann".to_owned();
-    song.0.info.music = "Ben".to_owned();
+    song.score.info.title = "Prelude in F\u{266f} minor".to_owned();
+    song.score.info.artist = "\u{7434}".to_owned();
+    song.score.info.words = "Ann".to_owned();
+    song.score.info.music = "Ben".to_owned();
     let mut settings = settings(LayoutChoice::Vertical, Tracks::FirstTab);
     let field = settings.fields.get_mut("title").unwrap();
     field.size = 30.0;
@@ -311,7 +311,7 @@ fn tracks_and_notation_follow_the_settings() {
     let options = |tracks, notation| {
         let mut settings = settings(LayoutChoice::Vertical, tracks);
         settings.notation = notation;
-        settings.options(song.score(), WIDTH).0
+        settings.options(&song, WIDTH).0
     };
     let tabbed: Vec<usize> = (0..song.score().tracks.len())
         .filter(|i| oxiguitar_layout::default_notation(&song.score().tracks[*i]).tablature)
@@ -338,7 +338,7 @@ fn tracks_and_notation_follow_the_settings() {
 fn a_song_without_tablature_still_shows() {
     let song = song(&repository().join("fixtures/reference/piano-grand-staff.gp"));
     let settings = settings(LayoutChoice::Vertical, Tracks::FirstTab);
-    assert_eq!(settings.options(song.score(), WIDTH).0.tracks, [0]);
+    assert_eq!(settings.options(&song, WIDTH).0.tracks, [0]);
 }
 
 #[test]
@@ -375,6 +375,69 @@ fn what_is_not_a_guitar_pro_file_is_refused_in_words() {
     for end in (0..whole.len()).step_by(97) {
         assert!(!Song::read(&whole[..end]).unwrap_err().is_empty());
     }
+}
+
+#[test]
+fn alphatex_looks_as_in_oxiguitar() {
+    let text = std::fs::read_to_string(repository().join("fixtures/warm-up.atex")).unwrap();
+    let song = Song::read_alphatex(&text).unwrap();
+    assert_eq!(song.score().master_bars.len(), 3);
+    let mut engraver = Engraver::new().unwrap();
+    for layout in LAYOUTS {
+        let settings = without_fields(settings(layout, Tracks::All));
+        let share = difference(&mut engraver, &song, &settings).unwrap();
+        assert!(share < SAME_PICTURE, "{layout:?}: {share}");
+    }
+    // Its header is the note's as well as a file's.
+    let shown = settings(LayoutChoice::Vertical, Tracks::FirstTab);
+    assert_eq!(engraver.engrave(&song, &shown, WIDTH).label, "Warm-up");
+}
+
+/// OxiGuitar's "Copy as alphaTex" pasted into a note: the copied bars of every
+/// copied track, with the settings at their fullest, and nothing around them.
+#[test]
+fn copied_bars_are_shown_alone() {
+    let mut engraver = Engraver::new().unwrap();
+    let shown = settings(LayoutChoice::Vertical, Tracks::FirstTab);
+    for (name, bars) in [
+        ("oxiguitar-test-song", 1..=2),
+        ("reference/eight-tracks", 1..=1),
+        ("reference/chord-names", 0..=0),
+        ("reference/drop-d-and-capo", 0..=0),
+        ("reference/page-breaks", 4..=20),
+    ] {
+        let whole = song(&repository().join(format!("fixtures/{name}.gp")));
+        let text = oxiguitar_alphatex::copy(whole.score(), 0..=usize::MAX, bars.clone()).text;
+        let copy = Song::read_alphatex(&text).unwrap();
+        let (options, _) = shown.options(&copy, WIDTH);
+        assert!(!options.header, "{name}: no title, tuning or chord diagram");
+        assert_eq!(options.bar_numbers, BarNumbers::None, "{name}");
+        let tracks = whole.score().tracks.len();
+        assert_eq!(options.tracks, (0..tracks).collect::<Vec<_>>(), "{name}");
+        // Bars that begin with no tempo of their own don't get one.
+        let marked = *bars.start() == 0
+            || !whole.score().master_bars[*bars.start()]
+                .tempo_changes
+                .is_empty();
+        assert_eq!(copy.score().initial_tempo > 0.0, marked, "{name}");
+
+        // The same picture as those bars cut out of the song, drawn without
+        // any of that by OxiGuitar.
+        let mut cut = oxiguitar_alphatex::excerpt(whole.score(), 0..=usize::MAX, bars);
+        cut.initial_tempo = copy.score().initial_tempo;
+        let engrave = |score: &Score| {
+            oxiguitar_layout::engrave(score, &engraver.fonts, &engraver.metadata, &options)
+        };
+        assert_eq!(engrave(&cut).pages, engrave(copy.score()).pages, "{name}");
+        let share = difference(&mut engraver, &copy, &shown).unwrap();
+        assert!(share < SAME_PICTURE, "{name}: {share}");
+    }
+}
+
+#[test]
+fn a_mistake_in_alphatex_has_its_place() {
+    let error = Song::read_alphatex(":8 3.3 5.3 |\n7.3{zz}").unwrap_err();
+    assert!(error.starts_with("line 2, column 5: "), "{error}");
 }
 
 /// The shape `src/settings.ts` sends, defaults included.

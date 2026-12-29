@@ -1,0 +1,23 @@
+\defaultBarNumberDisplay hide
+\tempo (132 "" 0 hide)
+
+\track ("Lead guitar" "Ld.") { color "#1E6FD9" instrument distortionguitar volume 14 balance 4 }
+\tuning (E4 B3 G3 D3 A2 D2) { hide }
+\capo 2
+\chord ("D5" x 3 2 0 0 0) { showDiagram false }
+\ae 1
+\ks g
+:16 0.6{pm} 0.6{pm} (0.4{pm} 0.5{pm} 0.6{pm}){ch "D5"} x.6 :8 { tu 3 } 5.2{v} 7.2{vw} 7.2{t} :4 12.1{nh} 5.1{ah 12} |
+\ae 2
+\rc 2
+:8 5.1.8{gr} :4 7.1{tr (9 16)} :8 7.1.8{d tp 3} 8.1{st} 8.1{g} 10.1{ac} 10.1{lr} r |
+
+\track "Piano" { instrument acousticgrandpiano }
+\ks g
+\clef bass
+:2 (C2 E2 G2) (F#2 A2 C3){au} |
+:4 Bb2 B2 C#3 D3 |
+\staff { score }
+\ks g
+:1 G6 |
+r |

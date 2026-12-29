@@ -1,6 +1,6 @@
 [package]
 name = "oxiguitar-obsidian-renderer"
-description = "Reads a Guitar Pro file and engraves it as SVG paths, for the Obsidian plugin."
+description = "Reads a Guitar Pro file or alphaTex and engraves it as SVG paths, for the Obsidian plugin."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,6 +13,7 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+oxiguitar-alphatex.workspace = true
 oxiguitar-display.workspace = true
 oxiguitar-layout.workspace = true
 oxiguitar-model.workspace = true

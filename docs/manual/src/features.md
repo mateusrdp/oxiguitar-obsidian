@@ -16,6 +16,9 @@ The `browser` stage runs the built plugin inside a note with headings, paragraph
 | Stands among a note's other text | In a list, a callout or a quote, as wide as its room; what stands around it keeps its place and looks; several tabs share one worker. | `stage:browser` |
 | No background of its own | The string lines are cut around the numbers, so a callout's colour shows through. | `a_tab_has_no_background`, `stage:browser` |
 | Finds the file | Relative to the note, up folders too, never outside the vault; says what is wrong in words. | `stage:browser` |
+| alphaTex in the note | An `alphatex` code block is drawn as a file is, with every track that is written in it; a mistake has its line and column. | `alphatex_looks_as_in_oxiguitar`, `a_mistake_in_alphatex_has_its_place`, `stage:browser` |
+| Bars copied from OxiGuitar | Pasted into an `alphatex` block they are those bars and nothing else, whatever the settings: no header, tuning, chord diagrams, tempo or bar numbers. | `copied_bars_are_shown_alone`, `stage:browser` |
+| Beside Tab Flow | Where another plugin has the `alphatex` blocks already, it keeps them and files still show. | `stage:browser` |
 | Follows the file | Shows a song when it arrives, changes or goes, and leaves the other tabs alone. | `stage:browser` |
 | In a window of its own | A tab moved to a pop-out window goes on following its width there; the settings list the fonts of the notes' window. | `stage:browser` |
 | Follows the width and the theme | New bars to a line without reading the file again; new colours without drawing again. | `layouts_fit_the_note`, `stage:browser` |
