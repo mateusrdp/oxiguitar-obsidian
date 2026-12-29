@@ -97,8 +97,10 @@ test("skips what is off the screen", async ({ page }) => {
 		strips(page).evaluateAll((all) =>
 			all.map((el) => el.firstElementChild?.checkVisibility({ contentVisibilityAuto: true })),
 		);
-	await expect.poll(async () => (await drawn()).at(-1)).toBe(false);
-	expect((await drawn())[0]).toBe(true);
+	// A browser finds out which strips are on the screen a frame after they
+	// are put there; until then it draws none.
+	const ends = async () => [(await drawn()).at(0), (await drawn()).at(-1)];
+	await expect.poll(ends).toEqual([true, false]);
 	// Its room is kept: scrolling to the end doesn't move the page.
 	const height = () => page.evaluate(() => document.documentElement.scrollHeight);
 	const before = await height();
