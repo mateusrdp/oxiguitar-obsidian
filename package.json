@@ -5,9 +5,9 @@
   "type": "module",
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "build": "npm run build:wasm && npm run build:plugin",
+    "build": "tsc && node esbuild.config.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",
-    "build:plugin": "tsc && node esbuild.config.mjs",
+    "check:wasm": "node scripts/build-wasm.mjs --check",
     "pack": "node scripts/pack.mjs",
     "lint": "eslint .",
     "test": "playwright test"

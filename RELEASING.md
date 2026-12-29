@@ -19,4 +19,4 @@ Do this after the first release is published.
 
 A fix for something the review found is a new release with a higher version.
 
-Obsidian builds the plugin with `npm run build` to compare it with the release. That needs Rust 1.99 with the `wasm32-unknown-unknown` target.
+Obsidian builds the plugin with `npm run build` to compare it with the release. It has no Rust, so the compiled renderer is committed, in `pkg/`; CI checks that it is what `crates/` builds.

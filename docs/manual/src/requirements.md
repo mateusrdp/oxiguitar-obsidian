@@ -8,12 +8,13 @@ If you use Obsidian Sync, turn on **Sync all other types** in its settings: `.gp
 
 ## To build it
 
-Rust 1.99 with the `wasm32-unknown-unknown` target, and Node.js 22 or later:
+Node.js 22 or later:
 
 ```sh
-rustup target add wasm32-unknown-unknown
 npm ci
 npm run build
 ```
 
 That writes `main.js` beside `manifest.json` and `styles.css`. `npm test` tries it in Chrome.
+
+The renderer is Rust, and is in `pkg/` already compiled. To change it you need Rust 1.99 with the `wasm32-unknown-unknown` target. `npm run build:wasm` compiles it again, and `pkg/` is committed with the change.

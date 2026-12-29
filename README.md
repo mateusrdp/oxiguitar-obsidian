@@ -24,12 +24,18 @@ Unzip the newest [release](https://github.com/mateusrdp/oxiguitar-obsidian/relea
 
 ## Build
 
-Rust 1.99 and Node.js 22 or later:
+Node.js 22 or later:
+
+```sh
+npm ci
+npm run build
+```
+
+That takes the renderer from `pkg/`, where it is already compiled. After a change in `crates/`, or to a crate it uses, compile it again with Rust 1.99 and commit `pkg/` too (CI checks that they match):
 
 ```sh
 rustup target add wasm32-unknown-unknown
-npm ci
-npm run build
+npm run build:wasm
 ```
 
 ## Testing
