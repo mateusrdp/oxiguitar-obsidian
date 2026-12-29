@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors
 
-// Builds the renderer: Rust to WebAssembly, its JavaScript side, optimised
-// and compressed, into target/renderer/. esbuild.config.mjs takes it there.
+// Builds the renderer into pkg/: Rust to WebAssembly, optimised and
+// compressed, with its JavaScript side and types.
+//
+// pkg/ is committed. Obsidian builds the plugin from a clean copy, to compare
+// it with the release, on a machine without Rust; so does anyone who changes
+// only the TypeScript. With --check nothing is written: it fails unless pkg/
+// is, byte for byte, what crates/ builds. CI runs that on every change.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,7 +17,9 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const TARGET = "wasm32-unknown-unknown";
-const OUT = "target/renderer";
+const WORK = "target/renderer";
+const PKG = "pkg";
+const FILES = ["renderer.js", "renderer.d.ts", "renderer.wasm.gz"];
 
 // WebAssembly every engine Obsidian runs in has had for years (iPadOS 16.4
 // and later). wasm-opt's --all-features emits proposals tablets don't know.
@@ -25,34 +32,50 @@ const FEATURES = [
   "sign-ext",
 ];
 
-// Rust writes the paths of its sources into the module. Without this machine's
-// part of them, the same source gives the same main.js anywhere: Obsidian
-// compares a release with a build of its own.
+// The same bytes on every machine: the Rust of Cargo.toml (rustup reads the
+// variable), and no paths of this machine in what Rust writes.
+const [, rust] = /^rust-version = "(.+)"$/m.exec(readFileSync("Cargo.toml", "utf8"));
 const cargoHome = process.env.CARGO_HOME ?? join(homedir(), ".cargo");
 const flags = [`--remap-path-prefix=${cargoHome}=/cargo`, `--remap-path-prefix=${process.cwd()}=/src`];
-const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join("\x1f") };
+const env = {
+  ...process.env,
+  RUSTUP_TOOLCHAIN: rust,
+  CARGO_ENCODED_RUSTFLAGS: flags.join("\x1f"),
+};
 
 const run = (program, args) => execFileSync(program, args, { stdio: "inherit", env });
+const cargo = (command, ...args) => run("cargo", [command, "--locked", ...args]);
 
-// Extra options for cargo, such as --ignore-rust-version.
-const extra = process.argv.slice(2);
-const cargo = (command, ...args) => run("cargo", [command, "--locked", ...extra, ...args]);
-
-mkdirSync(OUT, { recursive: true });
+mkdirSync(WORK, { recursive: true });
 cargo("build", "--release", "--lib", "--target", TARGET, "-p", "oxiguitar-obsidian-renderer");
 cargo(
   "run", "--quiet", "-p", "oxiguitar-obsidian-bindgen", "--",
-  `target/${TARGET}/release/oxiguitar_obsidian_renderer.wasm`, OUT,
+  `target/${TARGET}/release/oxiguitar_obsidian_renderer.wasm`, WORK,
 );
 run(process.execPath, [
   createRequire(import.meta.url).resolve("binaryen/bin/wasm-opt"),
   "-O3",
   "--strip-debug",
   ...FEATURES.map((feature) => `--enable-${feature}`),
-  `${OUT}/renderer_bg.wasm`,
+  `${WORK}/renderer_bg.wasm`,
   "-o",
-  `${OUT}/renderer.wasm`,
+  `${WORK}/renderer.wasm`,
 ]);
-const packed = gzipSync(readFileSync(`${OUT}/renderer.wasm`), { level: 9 });
-writeFileSync(`${OUT}/renderer.wasm.gz`, packed);
-console.log(`${OUT}/renderer.wasm.gz: ${Math.round(packed.length / 1024)} KB`);
+writeFileSync(
+  `${WORK}/renderer.wasm.gz`,
+  gzipSync(readFileSync(`${WORK}/renderer.wasm`), { level: 9 }),
+);
+
+const built = FILES.map((file) => [`${PKG}/${file}`, readFileSync(`${WORK}/${file}`)]);
+if (process.argv.includes("--check")) {
+  const old = built.filter(([file, bytes]) => !readFileSync(file).equals(bytes));
+  for (const [file] of old) console.error(`${file} is not what crates/ builds`);
+  if (old.length > 0) {
+    console.error("Run `npm run build:wasm` and commit pkg/.");
+    process.exit(1);
+  }
+  console.log("pkg/ is what crates/ builds");
+} else {
+  mkdirSync(PKG, { recursive: true });
+  for (const [file, bytes] of built) writeFileSync(file, bytes);
+}
