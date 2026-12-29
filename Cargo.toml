@@ -1,0 +1,63 @@
+# oxiguitar-obsidian: Guitar Pro tabs in Obsidian notes. This workspace is the
+# renderer, OxiGuitar's own reader and engraver compiled to WebAssembly; the
+# Obsidian plugin around it is TypeScript (src/, package.json).
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+# Rust from rustup, raised only when something needs it (CONTRIBUTING.md).
+rust-version = "1.99"
+license = "GPL-3.0-or-later"
+authors = ["Mateus Rocha de Paula", "The OxiGuitar contributors"]
+repository = "https://github.com/mateusrdp/oxiguitar-obsidian"
+publish = false
+
+[workspace.dependencies]
+# OxiGuitar's engraver and its Guitar Pro reader, each at the tag of its
+# newest release. Nothing of OxiGuitar's is on crates.io.
+oxiguitar-display = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
+oxiguitar-layout = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
+oxiguitar-model = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
+oxiguitar-render = { git = "https://github.com/mateusrdp/oxiguitar", tag = "v1.0.0" }
+oxiguitar-formats = { git = "https://github.com/mateusrdp/oxiguitar-guitarpro", tag = "v1.0.0", default-features = false }
+# Glyph outlines. The version oxiguitar-display takes: its `FontRef` is part
+# of that crate's interface.
+skrifa = "0.42.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# One exact version for both: the second writes the JavaScript side of what
+# the first compiles, and only understands its own version's.
+wasm-bindgen = "=0.2.131"
+wasm-bindgen-cli-support = "=0.2.131"
+# Draws our SVG in the tests, to compare it with OxiGuitar's own picture.
+resvg = { version = "0.51", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+
+# The tests compare every pixel of hundreds of pictures: unoptimised, that
+# takes 20 times as long as this.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+# Fat LTO drops the fonts and code the renderer never uses: the module is
+# downloaded and compiled on tablets, so size counts as much as speed.
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

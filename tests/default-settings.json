@@ -1,0 +1,81 @@
+{
+  "layout": "vertical",
+  "paper": "a4",
+  "zoom": 1,
+  "tracks": "first-tab",
+  "notation": "tab",
+  "header": true,
+  "dynamics": false,
+  "barNumbers": "first-of-row",
+  "timeSymbolsStaff": false,
+  "timeSymbolsTab": false,
+  "hammerPullLetters": false,
+  "fields": {
+    "title": {
+      "shown": true,
+      "size": 22,
+      "align": "centre",
+      "colour": null
+    },
+    "artist": {
+      "shown": true,
+      "size": 13,
+      "align": "centre",
+      "colour": null
+    },
+    "subtitle": {
+      "shown": true,
+      "size": 14,
+      "align": "centre",
+      "colour": null
+    },
+    "album": {
+      "shown": true,
+      "size": 11,
+      "align": "centre",
+      "colour": null
+    },
+    "words": {
+      "shown": true,
+      "size": 10,
+      "align": "right",
+      "colour": null
+    },
+    "music": {
+      "shown": true,
+      "size": 10,
+      "align": "right",
+      "colour": null
+    },
+    "copyright": {
+      "shown": true,
+      "size": 8,
+      "align": "centre",
+      "colour": null
+    },
+    "transcriber": {
+      "shown": true,
+      "size": 10,
+      "align": "right",
+      "colour": null
+    },
+    "notices": {
+      "shown": false,
+      "size": 10,
+      "align": "left",
+      "colour": null
+    },
+    "instructions": {
+      "shown": false,
+      "size": 10,
+      "align": "left",
+      "colour": null
+    },
+    "sections": {
+      "shown": true,
+      "size": 9.9,
+      "align": "left",
+      "colour": null
+    }
+  }
+}

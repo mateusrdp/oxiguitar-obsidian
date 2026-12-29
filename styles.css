@@ -1,0 +1,106 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors */
+
+/* The renderer names colours by role; here they get their values, from the
+   theme by default, so a change of theme recolours the tabs without drawing
+   them again. A snippet can set the same variables. */
+.oxiguitar {
+	--oxiguitar-ink: var(--text-normal);
+	--oxiguitar-page: var(--background-primary);
+	--oxiguitar-muted: var(--text-muted);
+	--oxiguitar-accent: var(--interactive-accent);
+	--oxiguitar-warning: rgba(var(--color-red-rgb), 0.22);
+	/* Apart from the text above and below, as a paragraph is. */
+	margin-block: var(--p-spacing, 1rem);
+}
+
+/* OxiGuitar's light and dark pages. */
+.oxiguitar-light {
+	--oxiguitar-ink: #1a1a1a;
+	--oxiguitar-page: #ffffff;
+	--oxiguitar-muted: #808080;
+	--oxiguitar-accent: #2e9e4f;
+	--oxiguitar-warning: #e0242438;
+}
+
+.oxiguitar-dark {
+	--oxiguitar-ink: #e6e6e6;
+	--oxiguitar-page: #1e1f22;
+	--oxiguitar-muted: #8c8c8c;
+	--oxiguitar-accent: #5cd67f;
+	--oxiguitar-warning: #ff4d4d4c;
+}
+
+/* Following Obsidian, a tab has no background: it may stand in a callout, a
+   quote or a canvas card. */
+.oxiguitar-light > .oxiguitar-sheet,
+.oxiguitar-dark > .oxiguitar-sheet {
+	background-color: var(--oxiguitar-page);
+}
+
+/* The browser draws a strip when it comes near the screen, and prints all. */
+.oxiguitar-strip {
+	content-visibility: auto;
+	break-inside: avoid;
+	width: min(100%, var(--oxiguitar-width));
+	aspect-ratio: var(--oxiguitar-ratio);
+}
+
+.oxiguitar-strip > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.oxiguitar-horizontal {
+	overflow-x: auto;
+}
+
+.oxiguitar-horizontal > .oxiguitar-sheet {
+	display: flex;
+	width: max-content;
+}
+
+.oxiguitar-horizontal .oxiguitar-strip {
+	flex: none;
+	width: var(--oxiguitar-width);
+}
+
+.oxiguitar-page > .oxiguitar-sheet,
+.oxiguitar-parchment > .oxiguitar-sheet {
+	width: fit-content;
+	max-width: 100%;
+	margin: 0 auto var(--size-4-4);
+	outline: 1px solid var(--background-modifier-border);
+}
+
+.oxiguitar-page .oxiguitar-strip,
+.oxiguitar-parchment .oxiguitar-strip {
+	max-width: 100%;
+	width: var(--oxiguitar-width);
+}
+
+.oxiguitar path {
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.oxiguitar .oxiguitar-fill-ink { fill: var(--oxiguitar-ink); }
+.oxiguitar .oxiguitar-fill-page { fill: var(--oxiguitar-page); }
+.oxiguitar .oxiguitar-fill-muted { fill: var(--oxiguitar-muted); }
+.oxiguitar .oxiguitar-fill-accent { fill: var(--oxiguitar-accent); }
+.oxiguitar .oxiguitar-fill-warning { fill: var(--oxiguitar-warning); }
+.oxiguitar .oxiguitar-stroke-ink { fill: none; stroke: var(--oxiguitar-ink); }
+.oxiguitar .oxiguitar-stroke-page { fill: none; stroke: var(--oxiguitar-page); }
+.oxiguitar .oxiguitar-stroke-muted { fill: none; stroke: var(--oxiguitar-muted); }
+.oxiguitar .oxiguitar-stroke-accent { fill: none; stroke: var(--oxiguitar-accent); }
+
+.oxiguitar-bold { font-weight: bold; }
+.oxiguitar-italic { font-style: italic; }
+.oxiguitar-underline { text-decoration: underline; }
+
+.oxiguitar-message {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	padding: var(--size-4-2);
+}
