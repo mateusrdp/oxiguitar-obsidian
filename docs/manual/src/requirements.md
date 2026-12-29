@@ -2,7 +2,7 @@
 
 - Obsidian 1.13.1 or later, on Android, iPadOS, iOS, Windows, macOS or Linux.
 - On iPads and iPhones, version 16.4 of the system or later.
-- Guitar Pro 7 or 8 files (`.gp`) in your vault.
+- Guitar Pro 7 or 8 files (`.gp`) in your vault, or alphaTex in your notes.
 
 If you use Obsidian Sync, turn on **Sync all other types** in its settings: `.gp` files are not among those it syncs at first.
 

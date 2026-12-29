@@ -4,9 +4,12 @@
 // What the window and the worker say to each other, and what the renderer
 // answers (the Rust types `Tab`, `Sheet`, `Strip`, `Layer` and `Text`).
 
+/** A song as it is written: a file's bytes, or alphaTex. */
+export type Written = ArrayBuffer | string;
+
 /** To the worker. Every request is answered, in order. */
 export type Request =
-	| { id: number; kind: "open"; song: number; data: ArrayBuffer }
+	| { id: number; kind: "open"; song: number; data: Written }
 	| { id: number; kind: "engrave"; song: number; settings: string; width: number }
 	| { id: number; kind: "close"; song: number };
 

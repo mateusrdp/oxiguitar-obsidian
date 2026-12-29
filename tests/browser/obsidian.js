@@ -104,8 +104,9 @@
 			this.saved = JSON.parse(JSON.stringify(data));
 		}
 		registerMarkdownCodeBlockProcessor(language, handler) {
-			this.language = language;
-			this.handler = handler;
+			// As Obsidian does when another plugin has the language.
+			if (window.taken?.has(language)) throw new Error(`${language} is already registered`);
+			(this.handlers ??= new Map()).set(language, handler);
 		}
 		addSettingTab(tab) {
 			this.tab = tab;
@@ -137,8 +138,8 @@
 		await window.plugin.load();
 	};
 	/** Shows a code block at `place` as Obsidian does: filled, then attached. */
-	window.showBlock = async (note, source, place) => {
-		const el = window.createDiv({ cls: `block-language-${window.plugin.language}` });
+	window.showBlock = async (note, source, place, language = "oxiguitar") => {
+		const el = window.createDiv({ cls: `block-language-${language}` });
 		const children = [];
 		const context = {
 			sourcePath: note,
@@ -147,7 +148,7 @@
 				child.load();
 			},
 		};
-		await window.plugin.handler(source, el, context);
+		await window.plugin.handlers.get(language)(source, el, context);
 		document.querySelector(place).replaceWith(el);
 		window.closeBlock = () => {
 			for (const child of children) child.unload();

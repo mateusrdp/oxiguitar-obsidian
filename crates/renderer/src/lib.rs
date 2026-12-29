@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors
 
-//! The Obsidian plugin's renderer: reads a Guitar Pro 7 or 8 file with
-//! OxiGuitar's reader and engraves it with OxiGuitar's engraver, so a tab in
+//! The Obsidian plugin's renderer: reads a Guitar Pro 7 or 8 file, or
+//! alphaTex, with OxiGuitar's readers and engraves it with OxiGuitar's engraver, so a tab in
 //! a note looks as it does in OxiGuitar. Compiled to WebAssembly and run in
 //! a worker (`src/worker.ts`); an ordinary Rust library for the tests.
 
+use oxiguitar_alphatex::Hidden;
 use oxiguitar_display::{FontSet, fonts::BRAVURA_METADATA, smufl::Metadata};
 use oxiguitar_model::Score;
 use serde::Serialize;
@@ -32,25 +33,48 @@ pub struct Tab {
     pub sheets: Vec<Sheet>,
 }
 
-/// A song read from a file.
+/// A song, read.
 #[wasm_bindgen]
 #[derive(Debug)]
-pub struct Song(Score);
+pub struct Song {
+    score: Score,
+    /// It is written in the note, and this is what it hides.
+    in_note: Option<Hidden>,
+}
 
 #[wasm_bindgen]
 impl Song {
     /// Reads a file's bytes; the error is a sentence for the reader.
     pub fn read(data: &[u8]) -> Result<Song, String> {
         oxiguitar_formats::read(data)
-            .map(|file| Song(file.score))
+            .map(|file| Song {
+                score: file.score,
+                in_note: None,
+            })
             .map_err(|e| e.to_string())
+    }
+
+    /// Reads a song written as alphaTex; the error says where in the text it
+    /// is.
+    #[wasm_bindgen(js_name = readAlphatex)]
+    pub fn read_alphatex(text: &str) -> Result<Song, String> {
+        let mut song = oxiguitar_alphatex::read(text).map_err(|e| e.to_string())?;
+        if song.hidden.tempo {
+            // The engraver marks the tempo a song starts in, and has no
+            // choice for it, but passes over one that is no tempo.
+            song.score.initial_tempo = 0.0;
+        }
+        Ok(Song {
+            score: song.score,
+            in_note: Some(song.hidden),
+        })
     }
 }
 
 impl Song {
     /// The score as OxiGuitar holds it.
     pub fn score(&self) -> &Score {
-        &self.0
+        &self.score
     }
 }
 
@@ -93,8 +117,8 @@ impl Engraver {
 impl Engraver {
     /// Engraves `song` for a note `width` CSS pixels wide.
     pub fn engrave(&mut self, song: &Song, settings: &Settings, width: f32) -> Tab {
-        let score = &song.0;
-        let (options, scale) = settings.options(score, width.max(1.0));
+        let score = &song.score;
+        let (options, scale) = settings.options(song, width.max(1.0));
         let engraved = oxiguitar_layout::engrave(score, &self.fonts, &self.metadata, &options);
         let label: Vec<&str> = [&score.info.title, &score.info.artist]
             .into_iter()

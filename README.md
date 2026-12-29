@@ -1,6 +1,6 @@
 # oxiguitar-obsidian
 
-Guitar Pro tabs in your [Obsidian](https://obsidian.md) notes, drawn by [OxiGuitar](https://github.com/mateusrdp/oxiguitar), a free, open-source guitar tablature editor.
+Guitar Pro tabs and alphaTex in your [Obsidian](https://obsidian.md) notes, drawn by [OxiGuitar](https://github.com/mateusrdp/oxiguitar), a free, open-source guitar tablature editor.
 
 ````markdown
 ```oxiguitar
@@ -10,11 +10,24 @@ filepath.gp
 
 ![A practice note with a heading, a paragraph and a tab under it, on a dark page](docs/images/note.png)
 
-- The path starts at the folder the note is in.
+Or write the music in the note itself, as [alphaTex](https://alphatab.net/docs/alphatex/introduction):
+
+````markdown
+```alphatex
+\title "Warm-up"
+\tempo 80
+:8 5.6 8.6 5.5{h} 7.5 5.4{h} 7.4 5.3{h} 7.3 |
+```
+````
+
+![A practice note with a warm-up written as alphaTex and drawn as a tab](docs/images/alphatex.png)
+
+- **Copy as alphaTex** in OxiGuitar (with its [alphaTex plugin](https://github.com/mateusrdp/oxiguitar-alphatex)) copies the bars you selected. Paste them into an `alphatex` block, and the note shows those bars and nothing else.
+- The path of a file starts at the folder the note is in.
 - Tabs stand among the rest of the note, in lists and callouts too, and follow its width and theme.
 - Made for reading on tablets: it draws in the background, and only what is on the screen.
 - Tracks, notation, layout, size, colours and every text field are in the settings.
-- It reads Guitar Pro 7 and 8 files (`.gp`). It doesn't edit or play them, and never uses the network.
+- It reads Guitar Pro 7 and 8 files (`.gp`) and alphaTex. It doesn't edit or play them, and never uses the network.
 
 The [manual](https://mateusrdp.github.io/oxiguitar-obsidian/) has the details; its source is in [docs/manual](docs/manual).
 
@@ -45,6 +58,10 @@ Every test, with one command (`--corpus DIR` adds your own files):
 ```sh
 python3 scripts/test-all.py
 ```
+
+## Credits
+
+alphaTex blocks in notes are [Tab Flow](https://github.com/LIUBINfighter/Obsidian-Tab-Flow)'s idea, an Obsidian plugin by Jay Bridge (LIUBINfighter) that also plays and edits them. Tab Flow is built on and inspired by [alphaTab](https://github.com/CoderLine/alphaTab) by Daniel Kuschny (CoderLine) and contributors, who made the alphaTex language. Both are under the MPL-2.0; no code of theirs is here. Thank you to both. The manual's [Credits](https://mateusrdp.github.io/oxiguitar-obsidian/credits.html) page has the full list.
 
 ## Licence
 
