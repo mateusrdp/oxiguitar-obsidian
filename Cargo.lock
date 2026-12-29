@@ -485,14 +485,14 @@ source = "git+https://github.com/mateusrdp/oxiguitar?tag=v1.0.0#1c6e60faf39e8c08
 
 [[package]]
 name = "oxiguitar-obsidian-bindgen"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "wasm-bindgen-cli-support",
 ]
 
 [[package]]
 name = "oxiguitar-obsidian-renderer"
-version = "0.0.0"
+version = "1.0.0"
 dependencies = [
  "oxiguitar-display",
  "oxiguitar-formats",

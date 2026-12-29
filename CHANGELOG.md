@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-29
+
 ### Added
 
 - Guitar Pro 7 and 8 files (`.gp`) shown in notes, from an `oxiguitar` code block that names the file.
