@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors
+
+// The little of Obsidian the plugin touches, for the browser tests: its DOM
+// helpers, a vault in memory that tells of changes, and a note to show code
+// blocks in. The plugin under test is the built main.js, untouched.
+
+(() => {
+	const fill = (el, { cls, text, attr } = {}) => {
+		if (cls) el.setAttribute("class", cls);
+		if (text) el.textContent = text;
+		for (const [name, value] of Object.entries(attr ?? {})) el.setAttribute(name, value);
+		return el;
+	};
+	window.activeDocument = document;
+	window.createDiv = (options) => fill(document.createElement("div"), options);
+	window.createSvg = (tag, options) =>
+		fill(document.createElementNS("http://www.w3.org/2000/svg", tag), options);
+	HTMLElement.prototype.createDiv = function (options) {
+		return this.appendChild(window.createDiv(options));
+	};
+	HTMLElement.prototype.setCssProps = function (props) {
+		for (const [name, value] of Object.entries(props)) this.style.setProperty(name, value);
+	};
+
+	Object.defineProperty(Node.prototype, "win", {
+		get() {
+			return this.ownerDocument.defaultView;
+		},
+	});
+	// Obsidian tells an element that it is now in another window.
+	HTMLElement.prototype.onWindowMigrated = function (listener) {
+		// Obsidian finds out by a class it puts on the element.
+		this.classList.add("node-insert-event");
+		const told = () => this.classList.contains("node-insert-event") && listener(this.win);
+		this.addEventListener("window-migrated", told);
+		return () => this.removeEventListener("window-migrated", told);
+	};
+
+	class Component {
+		cleanups = [];
+		load() {
+			return this.onload?.();
+		}
+		unload() {
+			this.onunload?.();
+			for (const cleanup of this.cleanups.splice(0)) cleanup();
+		}
+		register(cleanup) {
+			this.cleanups.push(cleanup);
+		}
+		registerEvent(cleanup) {
+			this.register(cleanup);
+		}
+	}
+
+	class MarkdownRenderChild extends Component {
+		constructor(containerEl) {
+			super();
+			this.containerEl = containerEl;
+		}
+	}
+
+	class Vault {
+		files = new Map();
+		listeners = new Set();
+		reads = 0;
+		on(name, listener) {
+			const entry = { name, listener };
+			this.listeners.add(entry);
+			return () => this.listeners.delete(entry);
+		}
+		tell(name, path, oldPath) {
+			for (const l of this.listeners) if (l.name === name) l.listener({ path }, oldPath);
+		}
+		put(path, base64) {
+			const name = this.files.has(path) ? "modify" : "create";
+			this.files.set(path, Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)));
+			this.tell(name, path);
+		}
+		remove(path) {
+			this.files.delete(path);
+			this.tell("delete", path);
+		}
+		getFileByPath(path) {
+			return this.files.has(path) ? { path } : null;
+		}
+		async readBinary({ path }) {
+			this.reads++;
+			return this.files.get(path).slice().buffer;
+		}
+	}
+
+	class Plugin extends Component {
+		constructor(app, saved) {
+			super();
+			this.app = app;
+			this.saved = saved;
+		}
+		async loadData() {
+			return this.saved;
+		}
+		async saveData(data) {
+			this.saved = JSON.parse(JSON.stringify(data));
+		}
+		registerMarkdownCodeBlockProcessor(language, handler) {
+			this.language = language;
+			this.handler = handler;
+		}
+		addSettingTab(tab) {
+			this.tab = tab;
+		}
+	}
+
+	class PluginSettingTab {
+		updates = 0;
+		constructor(app) {
+			this.app = app;
+		}
+		update() {
+			this.updates++;
+		}
+	}
+
+	const normalizePath = (path) => path.replace(/[\\/]+/g, "/").replace(/^\/|\/$/g, "");
+	const obsidian = { MarkdownRenderChild, Plugin, PluginSettingTab, normalizePath };
+
+	window.vault = new Vault();
+	/** Starts the plugin with what its data file holds. */
+	window.startPlugin = async (program, saved = null) => {
+		const module = { exports: {} };
+		new Function("module", "exports", "require", program)(module, module.exports, () => obsidian);
+		window.plugin = new module.exports.default(
+			{ vault: window.vault, workspace: { containerEl: document.querySelector("main") } },
+			saved,
+		);
+		await window.plugin.load();
+	};
+	/** Shows a code block at `place` as Obsidian does: filled, then attached. */
+	window.showBlock = async (note, source, place) => {
+		const el = window.createDiv({ cls: `block-language-${window.plugin.language}` });
+		const children = [];
+		const context = {
+			sourcePath: note,
+			addChild: (child) => {
+				children.push(child);
+				child.load();
+			},
+		};
+		await window.plugin.handler(source, el, context);
+		document.querySelector(place).replaceWith(el);
+		window.closeBlock = () => {
+			for (const child of children) child.unload();
+			el.replaceWith(window.createDiv({ attr: { id: place.slice(1) } }));
+		};
+	};
+})();

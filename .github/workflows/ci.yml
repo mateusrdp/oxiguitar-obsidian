@@ -37,7 +37,7 @@ jobs:
     outputs:
       present: ${{ steps.look.outputs.present }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: look
         run: |
           if [ -f Cargo.toml ]; then echo "present=true"; else echo "present=false"; fi >> "$GITHUB_OUTPUT"
@@ -48,7 +48,7 @@ jobs:
     if: needs.rust.outputs.present == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
@@ -60,7 +60,7 @@ jobs:
     if: needs.rust.outputs.present == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # Lints run on the minimum supported Rust, so CI and contributors'
       # machines agree and a new upstream lint cannot turn CI red overnight.
       - uses: dtolnay/rust-toolchain@master
@@ -101,7 +101,7 @@ jobs:
           - { name: Windows ARM64, os: windows-11-arm, toolchain: stable }
           - { name: macOS, os: macos-15, toolchain: stable }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.toolchain == 'msrv' && env.MSRV || matrix.toolchain }}
@@ -151,16 +151,55 @@ jobs:
     if: needs.rust.outputs.present == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
           arguments: --all-features
 
+  # The plugin as Obsidian installs it, tried in the engines Obsidian runs
+  # in: Chromium (Android, computers) and WebKit (iPads).
+  plugin:
+    name: Plugin
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.MSRV }}
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npx playwright install --with-deps webkit
+      - run: npm test
+        env:
+          OXIGUITAR_WEBKIT: 1
+      # As release.yml does. The test build is the release's folder: unzipped
+      # into a vault's plugins folder, it is an installed plugin.
+      - run: npm run pack
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oxiguitar-obsidian
+          path: target/oxiguitar*
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens
+          path: target/screens
+          if-no-files-found: ignore
+          retention-days: 14
+
   ci-success:
     name: ci-success
     if: always()
-    needs: [rust, fmt, lint, test, deny]
+    needs: [rust, fmt, lint, test, deny, plugin]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job passed
@@ -168,7 +207,7 @@ jobs:
           RESULTS: ${{ toJSON(needs.*.result) }}
         run: |
           echo "$RESULTS"
-          # 'skipped' is fine: the Rust jobs wait for a Cargo.toml.
-          if echo "$RESULTS" | grep -Eq '"(failure|cancelled)"'; then
-            exit 1
-          fi
+          # Only these two pass: a job that GitHub never gave a runner says
+          # 'abandoned', and must not count as tested. 'skipped' is fine: the
+          # Rust jobs wait for a Cargo.toml.
+          jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS"

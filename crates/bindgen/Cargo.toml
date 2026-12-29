@@ -1,0 +1,16 @@
+[package]
+name = "oxiguitar-obsidian-bindgen"
+description = "Writes the JavaScript side of the renderer's WebAssembly module."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+wasm-bindgen-cli-support.workspace = true
+
+[lints]
+workspace = true

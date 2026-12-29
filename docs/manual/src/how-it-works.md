@@ -1,0 +1,37 @@
+# Architecture and strategy
+
+OxiGuitar's own Guitar Pro reader and engraver, unchanged and at a released version, are compiled to WebAssembly. There is no second implementation to keep in step.
+
+1. **The plugin** (`src/`, TypeScript) finds the file, watches it and the note's width, and holds the settings.
+2. **A worker** (`src/worker.ts`) reads and engraves off the window's thread, so a long song never holds up typing or scrolling. It starts with the first tab you open.
+3. **The renderer** (`crates/renderer`, Rust) turns the engraved page into SVG paths.
+4. **The browser** paints them.
+
+## What keeps it fast on a tablet
+
+- **Few elements.** Everything of one colour in a line of music is one path. A 258-bar song is about 200 elements instead of thousands.
+- **Only what is in sight.** Each line of music is a strip the browser skips while it is off the screen. Its size is known, so the note never jumps.
+- **No redrawing for a theme.** Colours are CSS variables.
+- **No timers.** Obsidian says when a file changes and the browser says when the width does. Changes that come faster than a tab can be drawn become one drawing.
+
+Measured on the largest songs of a private collection, in Chrome slowed down six times to stand for a modest tablet: 0.5 to 0.7 seconds to open a note with one track, about a second with every track, and scrolling without dropped frames.
+
+## Choices
+
+- **Lines are cut around the numbers.** OxiGuitar covers the string lines behind a fret number with a box in the page's colour. In a callout that box would show, so here the lines stop on either side.
+- **The text fields are the browser's.** The engraver leaves them their room, and the browser draws them in your font. That is how a title in any script shows.
+- **One file to install.** Obsidian installs `main.js`, `manifest.json` and `styles.css` and nothing else, so the module and its fonts are inside `main.js` (1.7 MB).
+
+## Current limitations
+
+- Guitar Pro 7 and 8 files only.
+- Settings are for every tab, not for one note or one block.
+- A field's text in a font much wider than Noto Sans can run into its neighbour.
+
+## Left out on purpose
+
+Editing and playing: OxiGuitar does both.
+
+## Where you can help
+
+Reports from real tablets, above all: which one, which song, and what was slow or looked wrong.

@@ -1,5 +1,5 @@
-# Weekly version updates for the Rust crates and the workflows' actions, as
-# pull requests into develop.
+# Weekly version updates for the Rust crates, the npm packages and the
+# workflows' actions, as pull requests into develop.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -8,6 +8,28 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # OxiGuitar's crates (SDK, host, model, test kit) come from a git tag
+      # of OxiGuitar's repository, moved by hand with each OxiGuitar
+      # release. Dependabot reads the tag against the crates' own versions,
+      # proposes other tags and fails to resolve them, so it leaves them all
+      # alone.
+      - dependency-name: "oxiguitar-*"
+      # Reads the fonts through oxiguitar-display's own types, so it must be
+      # the version that crate takes (0.42 at v1.0.0). It moves with the tag.
+      - dependency-name: "skrifa"
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # Upstream (typescript-eslint 8.79): it, and so the rules Obsidian
+      # reviews plugins with, can't use TypeScript 7, which has no JavaScript
+      # interface yet. On update: take 7 when eslint-plugin-obsidianmd does.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop

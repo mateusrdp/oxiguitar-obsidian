@@ -1,0 +1,53 @@
+# Makes the draft of a release, on a pushed v* tag (which the Release button
+# of oxiguitar-packages makes; RELEASING.md).
+#
+# Obsidian downloads a plugin from the GitHub release whose tag is exactly the
+# version in manifest.json, "1.0.0", so the draft is for that tag and not for
+# the v1.0.0 that started this. GitHub makes the tag "1.0.0", on the same
+# commit, when the draft is published.
+#
+# ci.yml has tested the commit and packs every pull request the same way.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  # As in ci.yml.
+  RUST: "1.99"
+
+jobs:
+  draft:
+    name: Draft
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      # Signs where the files were built, which Obsidian's review looks for.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST }}
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npm run pack -- "${GITHUB_REF_NAME#v}"
+      - uses: actions/attest@v4
+        with:
+          subject-path: target/pack/*
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$version" target/pack/* --draft \
+            --target "$GITHUB_SHA" --title "$version" --notes-file target/notes.md

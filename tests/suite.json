@@ -1,5 +1,57 @@
 {
   "repository": "mateusrdp/oxiguitar-obsidian",
   "plugins": [],
-  "stages": []
+  "corpus": {
+    "uses": true
+  },
+  "stages": [
+    {
+      "name": "plugin build",
+      "run": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "needs": [
+        "npm"
+      ],
+      "doc": "the renderer as WebAssembly, the types and the bundle (`npm run build`)"
+    },
+    {
+      "name": "plugin lint",
+      "run": [
+        "npm",
+        "run",
+        "lint"
+      ],
+      "needs": [
+        "npm"
+      ],
+      "doc": "the rules Obsidian reviews plugins with (`npm run lint`)"
+    },
+    {
+      "name": "browser",
+      "run": [
+        "npm",
+        "test"
+      ],
+      "needs": [
+        "npm"
+      ],
+      "doc": "the built plugin in a note, in Chrome, on tablets of 10.1 and 13 inches and a phone; in WebKit too with `OXIGUITAR_WEBKIT=1` (`npm test`)"
+    },
+    {
+      "name": "pack",
+      "run": [
+        "npm",
+        "run",
+        "pack"
+      ],
+      "needs": [
+        "npm",
+        "zip"
+      ],
+      "doc": "a release's files from what was built (`npm run pack`)"
+    }
+  ]
 }
