@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
 ### Added
 
 - `musicxml` code blocks, with MusicXML itself in them or the path of a file relative to the note, compressed (`.mxl`) or not (`.musicxml`, `.xml`). Notes that come without strings and frets are fingered, as OxiGuitar does.
