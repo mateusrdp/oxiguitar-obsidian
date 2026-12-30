@@ -61,7 +61,7 @@ export class Engraver {
 if (Symbol.dispose) Engraver.prototype[Symbol.dispose] = Engraver.prototype.free;
 
 /**
- * A song read from a file.
+ * A song, read.
  */
 export class Song {
     static __wrap(ptr) {
@@ -79,6 +79,77 @@ export class Song {
     free() {
         const ptr = this.__destroy_into_raw();
         wasm.__wbg_song_free(ptr, 0);
+    }
+    /**
+     * Reads the bytes of an ABC file: its first song.
+     * @param {Uint8Array | number[]} data
+     * @returns {Song}
+     */
+    static readAbcFile(data) {
+        const ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.song_readAbcFile(ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return Song.__wrap(ret[0]);
+    }
+    /**
+     * Reads a song written as ABC: the first, if the text has several.
+     * @param {string} text
+     * @returns {Song}
+     */
+    static readAbc(text) {
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.song_readAbc(ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return Song.__wrap(ret[0]);
+    }
+    /**
+     * Reads a song written as alphaTex; the error says where in the text it
+     * is.
+     * @param {string} text
+     * @returns {Song}
+     */
+    static readAlphatex(text) {
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.song_readAlphatex(ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return Song.__wrap(ret[0]);
+    }
+    /**
+     * Reads a song written in the note as MusicXML.
+     * @param {string} text
+     * @returns {Song}
+     */
+    static readMusicxmlText(text) {
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.song_readMusicxmlText(ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return Song.__wrap(ret[0]);
+    }
+    /**
+     * Reads the bytes of a MusicXML file, compressed or not.
+     * @param {Uint8Array | number[]} data
+     * @returns {Song}
+     */
+    static readMusicxml(data) {
+        const ptr0 = passArray8ToWasm0(data, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.song_readMusicxml(ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return Song.__wrap(ret[0]);
     }
     /**
      * Reads a file's bytes; the error is a sentence for the reader.

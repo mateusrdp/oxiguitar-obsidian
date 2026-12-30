@@ -12,8 +12,10 @@ use oxiguitar_layout::{
     Align, BarNumbers, Layout, Notation, Options, PageField, PageText, Paper, TextStyle,
     TimeSymbols, default_notation,
 };
-use oxiguitar_model::{Score, Track};
+use oxiguitar_model::{Score, ScoreInfo, Track};
 use serde::Deserialize;
+
+use crate::Song;
 
 /// CSS pixels in a point: a page at zoom 1 has its printed size.
 const PIXELS_PER_POINT: f32 = 96.0 / 72.0;
@@ -132,9 +134,10 @@ pub enum AlignChoice {
 }
 
 impl Settings {
-    /// The engraver's options for `score` in a note `width` CSS pixels wide,
+    /// The engraver's options for `song` in a note `width` CSS pixels wide,
     /// and the scale to draw them at, in CSS pixels a point.
-    pub(crate) fn options(&self, score: &Score, width: f32) -> (Options, f32) {
+    pub(crate) fn options(&self, song: &Song, width: f32) -> (Options, f32) {
+        let score = &song.score;
         let layout = match self.layout {
             LayoutChoice::Vertical => Layout::Vertical,
             LayoutChoice::Horizontal => Layout::Horizontal,
@@ -157,15 +160,24 @@ impl Settings {
         }
         options.layout = layout;
         options.screen_width = width / scale;
-        options.tracks = self.tracks(score);
+        // The settings choose from a file's tracks. Those in the note were
+        // chosen by who wrote them there.
+        options.tracks = if song.in_note && !score.tracks.is_empty() {
+            (0..score.tracks.len()).collect()
+        } else {
+            self.tracks(score)
+        };
         options.notation = options
             .tracks
             .iter()
             .filter_map(|i| Some((*i, self.notation(score.tracks.get(*i)?))))
             .collect();
-        options.header = self.header;
+        // The header is also where the tunings are.
+        let hidden = song.hidden;
+        options.header = self.header && !(hidden.tuning && has_no_header(score));
         options.dynamics = self.dynamics;
         options.bar_numbers = match self.bar_numbers {
+            _ if hidden.bar_numbers => BarNumbers::None,
             BarNumbersChoice::All => BarNumbers::All,
             BarNumbersChoice::FirstOfRow => BarNumbers::FirstOfRow,
             BarNumbersChoice::None => BarNumbers::None,
@@ -235,6 +247,11 @@ impl Settings {
         }
         text
     }
+}
+
+/// Whether a song says nothing of itself: no title, and no other field.
+fn has_no_header(score: &Score) -> bool {
+    score.info == ScoreInfo::default()
 }
 
 /// `#rrggbb` as a colour.

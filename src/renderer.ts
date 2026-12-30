@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Mateus Rocha de Paula and the OxiGuitar contributors
 
-import type { Request, Response, Tab } from "./messages";
+import type { Request, Response, Tab, Written } from "./messages";
 import type { EngraverSettings } from "./settings";
 import program from "worker:./worker.ts";
 
@@ -15,10 +15,11 @@ export class Renderer {
 	private requests = 0;
 	private songs = 0;
 
-	/** Reads a file; the song stays open until `close`. */
-	async open(data: ArrayBuffer): Promise<number> {
+	/** Reads a song, which stays open until `close`. */
+	async open(written: Written): Promise<number> {
 		const song = ++this.songs;
-		await this.ask({ kind: "open", song, data }, [data]);
+		const { data } = written;
+		await this.ask({ kind: "open", song, written }, typeof data === "string" ? [] : [data]);
 		return song;
 	}
 
