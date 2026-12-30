@@ -13,8 +13,7 @@ const reference = (name: string) => read(`fixtures/reference/${name}.gp`);
 const LONG = reference("page-breaks");
 const ALPHATEX = readFileSync("fixtures/warm-up.atex", "utf8");
 const COPIED = readFileSync("fixtures/copied-bars.atex", "utf8");
-// What OxiGuitar's "Copy as MusicXML" leaves on the clipboard, for a note.
-const PASTED = readFileSync("fixtures/copied-bars.md", "utf8");
+const COPIED_MUSICXML = readFileSync("fixtures/copied-bars.musicxml", "utf8");
 const MUSICXML = read("fixtures/three-parts.musicxml");
 const COMPRESSED = read("fixtures/three-parts.mxl");
 const TUNES = readFileSync("fixtures/tunes.abc", "utf8");
@@ -376,10 +375,7 @@ test("pastes ABC copied from OxiGuitar as a code block", async ({ page }) => {
 
 test("shows bars pasted from OxiGuitar as MusicXML and nothing else", async ({ page }) => {
 	await start(page);
-	// The clipboard is one whole code block, so a paste needs nothing around it.
-	const [, language, source, after] = /^```(\w+)\n([^]*?)\n```\n([^]*)$/.exec(PASTED) ?? [];
-	expect([language, after]).toEqual(["musicxml", ""]);
-	await showIn(language ?? "")(page, source ?? "");
+	await showMusicxml(page, COPIED_MUSICXML);
 	await expect(strips(page).first()).toBeVisible();
 	// The section that starts there is the song's own mark on these bars.
 	await expect(page.locator(".oxiguitar svg text")).toHaveText(["Verse"]);
@@ -434,6 +430,72 @@ test("says what is wrong with MusicXML", async ({ page }) => {
 	await page.evaluate(() => (window as any).closeBlock());
 	await showMusicxml(page, "text.mxl");
 	await expect(message).toContainText("Songs/text.mxl: ");
+});
+
+test("a tag says what its block shows", async ({ page }) => {
+	await start(page);
+	await put(page, "Songs/Scores/small.mxl", COMPRESSED);
+	const TUNE = "K:G\nGABc dedB | dedB dedB |]";
+	const blocks = [
+		["oxiguitar", "Tabs/song.gp"],
+		["musicxml", "Scores/small.mxl"],
+		["musicxml", COPIED_MUSICXML],
+		["alphatex", ALPHATEX],
+		["abc", TUNE],
+	] as const;
+	const drawn = async (language: string, source: string) => {
+		await showIn(language)(page, source);
+		await expect(strips(page).first()).toBeVisible();
+		await expect(page.locator(".oxiguitar-message")).toHaveCount(0);
+		const lines = page.locator(".oxiguitar path");
+		const paths = await lines.evaluateAll((all) => all.map((el) => el.getAttribute("d")).join());
+		await page.evaluate(() => (window as any).closeBlock());
+		return paths;
+	};
+	for (const [language, source] of blocks) {
+		// The tag does what the setting does, for one block.
+		const as: Record<string, string> = {};
+		for (const notation of ["both", "standard", "tab"]) {
+			await set(page, "notation", notation);
+			as[notation] = await drawn(language, source);
+		}
+		expect(new Set(Object.values(as)).size, language).toBe(3);
+		for (const [tag, notation] of [
+			["show: tab", "tab"],
+			["show: score", "standard"],
+			["Show:scores ", "standard"],
+			["show: both", "both"],
+		] as const) {
+			const what = `${language}, ${tag}`;
+			expect(await drawn(language, `${tag}\n${source}`), what).toBe(as[notation]);
+			expect(await drawn(language, `\n${source.trimEnd()}\n${tag}\n`), what).toBe(as[notation]);
+		}
+	}
+	// Whatever the settings say, and only for its own block.
+	await set(page, "notation", "both");
+	await showAbc(page, `show: tab\n${TUNE}`);
+	await showAbc(page, TUNE, "#at-end");
+	const sheets = page.locator(".oxiguitar-sheet");
+	await expect(sheets).toHaveCount(2);
+	const [tagged = 0, plain = 0] = await sheets.evaluateAll((all) => all.map((el) => el.clientHeight));
+	expect(plain).toBeGreaterThan(tagged);
+	await page.screenshot({ path: `target/screens/${test.info().project.name}-tags.png`, fullPage: true });
+});
+
+test("says what a tag can be, and keeps the lines' numbers", async ({ page }) => {
+	await start(page);
+	const message = page.locator(".oxiguitar-message").last();
+	for (const wrong of ["show: piano", "show:", "show: tab both"]) {
+		await show(page, `${wrong}\nTabs/song.gp`);
+		await expect(message).toHaveText("Write show: tab, show: score or show: both here.");
+		await page.evaluate(() => (window as any).closeBlock());
+	}
+	// A tag with nothing to show is an empty block.
+	await showAbc(page, "show: both");
+	await expect(message).toContainText("Write ABC here");
+	await page.evaluate(() => (window as any).closeBlock());
+	await showAlphatex(page, "show: both\n:8 3.3 5.3 |\n7.3{zz} 5.3");
+	await expect(message).toContainText("alphaTex: line 3, column 5");
 });
 
 test("leaves a language to a plugin that has it already", async ({ page }) => {

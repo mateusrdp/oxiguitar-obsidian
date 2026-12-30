@@ -6,6 +6,7 @@ import { drawTab } from "./draw";
 import type OxiGuitarPlugin from "./main";
 import type { Language, Written } from "./messages";
 import { engraverSettings } from "./settings";
+import type { Block } from "./tag";
 
 /**
  * The width a tab is first engraved for until one has been on the screen:
@@ -13,8 +14,11 @@ import { engraverSettings } from "./settings";
  */
 const READABLE_WIDTH = 700;
 
-/** Where a tab's song is: in a file of the vault, or in the note. */
-export type Source = { language: Language } & ({ path: string } | { text: string });
+/** Where a tab's song is, in a file of the vault or in the note, and what its block shows of it. */
+export type Source = { language: Language; notation: Block["notation"] } & (
+	| { path: string }
+	| { text: string }
+);
 
 /** What a song in the note is called when something is wrong with it. */
 const NAMES: Record<Language, string> = {
@@ -125,7 +129,9 @@ export class TabView extends MarkdownRenderChild {
 	}
 
 	private async draw(): Promise<void> {
-		const { renderer, settings } = this.plugin;
+		const { renderer } = this.plugin;
+		const notation = this.source.notation ?? this.plugin.settings.notation;
+		const settings = { ...this.plugin.settings, notation };
 		if (this.song === null) {
 			const written = await this.read();
 			if (written === null) return;
