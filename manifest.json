@@ -1,7 +1,7 @@
 {
   "id": "oxiguitar",
   "name": "OxiGuitar",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "minAppVersion": "1.13.1",
   "description": "Show Guitar Pro tabs in your notes.",
   "author": "Mateus Rocha de Paula",

@@ -10,7 +10,7 @@ filepath.gp
 
 ![A practice note with a heading, a paragraph and a tab under it, on a dark page](docs/images/note.png)
 
-Or paste bars straight from OxiGuitar. Select them, pick **Copy as MusicXML** (with its [MusicXML plugin](https://github.com/mateusrdp/oxiguitar-musicxml)), and paste into the note. There is nothing to type around them, and the note shows those bars and nothing else:
+Or paste bars straight from OxiGuitar. Select them, pick **Copy as MusicXML** (with its [MusicXML plugin](https://github.com/mateusrdp/oxiguitar-musicxml)), and paste them into a `musicxml` block. The note shows those bars and nothing else:
 
 ![A practice note with three bars pasted from OxiGuitar, on a dark page](docs/images/musicxml.png)
 
@@ -56,6 +56,7 @@ For everything a tablature can have, there is [alphaTex](https://alphatab.net/do
 - The path of a file starts at the folder the note is in.
 - Tabs stand among the rest of the note, in lists and callouts too, and follow its width and theme.
 - Made for reading on tablets: it draws in the background, and only what is on the screen.
+- A block shows its tab. Add a line `show: score` or `show: both` for standard notation.
 - Tracks, notation, layout, size, colours and every text field are in the settings.
 - It reads Guitar Pro 7 and 8 files (`.gp`), MusicXML (`.musicxml`, `.xml`, `.mxl`), ABC and alphaTex. It doesn't edit or play them, and never uses the network.
 

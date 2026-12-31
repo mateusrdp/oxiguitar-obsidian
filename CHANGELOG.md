@@ -6,6 +6,20 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-31
+
+### Added
+
+- **Tab, score or both, block by block**: a line `show: tab`, `show: score` or `show: both`, at the start or the end of any block, says what it shows. Without it a block follows the Notation setting, which is tablature at first.
+
+### Changed
+
+- What OxiGuitar's MusicXML plugin 1.2 copies is MusicXML alone: paste it into a `musicxml` block that you write yourself.
+
+### Fixed
+
+- **Guitars and basses from MuseScore no longer show one or two octaves up the neck** (MusicXML plugin 1.2.0).
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

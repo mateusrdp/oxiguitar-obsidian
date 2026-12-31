@@ -1,6 +1,6 @@
 # Settings
 
-They are in **Settings → OxiGuitar** and apply to every tab, at once.
+They are in **Settings → OxiGuitar** and apply to every tab, at once. One block can have a notation of its own: see [Tab, score or both](use-cases.md#tab-score-or-both).
 
 ![The plugin's settings in Obsidian: tracks, notation, size, layout, bar numbers and colours](images/settings.png)
 

@@ -26,6 +26,29 @@ filepath.musicxml
 
 It can be a `.musicxml` or `.xml` file, or a compressed `.mxl` one. What is in the file decides, not its name. If a guitar's notes come without strings and frets, the plugin works out a fingering, as OxiGuitar does.
 
+## Tab, score or both
+
+A block shows the tablature. To see something else, say so in a line of its own, before or after what is in the block:
+
+````markdown
+```musicxml
+filepath.musicxml
+show: both
+```
+````
+
+`show: tab` is the tablature, `show: score` the standard notation, and `show: both` the two together. It works in every block on this page, with a file or with the music itself:
+
+````markdown
+```abc
+show: score
+K:G
+GABc dedB | dedB dedB |
+```
+````
+
+A block without that line follows **Settings → OxiGuitar → Notation**, which is tablature at first. An instrument without tablature, such as a voice, always shows its score. Other plugins don't know this line: take it out of a block that one of them draws.
+
 ## A tune in the note itself
 
 An `abc` block has a tune in it, in [ABC notation](https://abcnotation.com): letters are notes, and `|` ends a bar.
@@ -81,19 +104,17 @@ ABC holds the notes, the frets and the rhythm, but not bends, slides or palm mut
 
 ### As MusicXML
 
-With OxiGuitar's [MusicXML plugin](https://mateusrdp.github.io/oxiguitar-musicxml/), select some bars, right-click the page and pick **Copy as MusicXML**. On a tablet with OxiGuitar for Android, it is in the list of the button that copies as text. Then paste on an empty line of your note.
-
-![Three bars pasted into a practice note](images/musicxml.png)
-
-What you paste is a whole code block, so there is nothing to type around it:
+With OxiGuitar's [MusicXML plugin](https://mateusrdp.github.io/oxiguitar-musicxml/), select some bars, right-click the page and pick **Copy as MusicXML**. On a tablet with OxiGuitar for Android, it is in the list of the button that copies as text. Then paste between the two lines of a `musicxml` block:
 
 ````markdown
 ```musicxml
-<?xml version="1.0" encoding="UTF-8"?>
-...
-</score-partwise>
+(paste here)
 ```
 ````
+
+![Three bars pasted into a practice note](images/musicxml.png)
+
+Up to version 1.1 of the MusicXML plugin, what you paste is a whole block already, so paste it on an empty line instead.
 
 You see the bars you copied, of every track you copied, and nothing else. The tuning is in the text, but not shown. You can put any other MusicXML in such a block yourself, too. It shows its title if it has one.
 
