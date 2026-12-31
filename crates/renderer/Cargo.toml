@@ -1,7 +1,10 @@
 [package]
 name = "oxiguitar-obsidian-renderer"
 description = "Reads a Guitar Pro file, MusicXML, ABC or alphaTex and engraves it as SVG paths, for the Obsidian plugin."
-version.workspace = true
+# Not the plugin's: Rust names what it compiles after the version, and those
+# names decide the order of the functions. A release would change the module
+# that is committed in pkg/, with no change in its source.
+version = "0.0.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
