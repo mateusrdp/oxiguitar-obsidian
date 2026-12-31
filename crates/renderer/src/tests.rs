@@ -485,11 +485,8 @@ fn bars_copied_as_musicxml_are_shown_alone() {
             tracks: 0..=usize::MAX,
             bars: bars.clone(),
         };
-        let copy = Song::read_musicxml_text(&in_block(
-            "musicxml",
-            &copied.block(whole.score()).unwrap().text,
-        ))
-        .unwrap();
+        let text = copied.document(whole.score()).unwrap().text;
+        let copy = Song::read_musicxml_text(&text).unwrap();
         let (options, _) = shown.options(&copy, WIDTH);
         assert!(!options.header, "{name}: no title, tuning or chord diagram");
         assert_eq!(options.bar_numbers, BarNumbers::None, "{name}");
@@ -511,14 +508,6 @@ fn bars_copied_as_musicxml_are_shown_alone() {
     }
 }
 
-/// What Markdown makes of a code block: its text, without the fences.
-fn in_block(language: &str, markdown: &str) -> String {
-    let inside = markdown.strip_prefix(&format!("```{language}\n")).unwrap();
-    let (text, after) = inside.split_once("\n```").unwrap();
-    assert_eq!(after, "\n", "nothing is left outside the block");
-    text.to_owned()
-}
-
 /// Where the notes of a score's tablatures are.
 fn places(score: &Score) -> Vec<oxiguitar_model::NotePlace> {
     let staves = score.tracks.iter().flat_map(|t| &t.staves);
@@ -526,6 +515,29 @@ fn places(score: &Score) -> Vec<oxiguitar_model::NotePlace> {
     let voices = tabs.flat_map(|s| &s.bars).flat_map(|b| &b.voices);
     let beats = voices.flat_map(|v| &v.beats);
     beats.flat_map(|b| &b.notes).map(|n| n.place).collect()
+}
+
+/// MuseScore says that such a guitar sounds an octave above what is written.
+/// The D it writes is the second string's third fret, or the same note on
+/// another string.
+#[test]
+fn a_guitar_from_musescore_is_in_its_octave() {
+    let part = r#"<score-partwise version="4.0">
+        <part-list><score-part id="P1"><part-name>Guitar</part-name></score-part></part-list>
+        <part id="P1"><measure number="1">
+            <attributes><divisions>1</divisions>
+                <clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>
+                <transpose><chromatic>0</chromatic><octave-change>1</octave-change></transpose>
+            </attributes>
+            <note><pitch><step>D</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note>
+        </measure></part></score-partwise>"#;
+    let song = Song::read_musicxml_text(part).unwrap();
+    let staff = &song.score().tracks[0].staves[0];
+    let places = places(song.score());
+    let [oxiguitar_model::NotePlace::Fretted { string, fret }] = places[..] else {
+        panic!("{places:?}");
+    };
+    assert_eq!(staff.pitch_of(string, fret).unwrap().0, 62);
 }
 
 /// Most programs write a guitar's notes and no frets.
