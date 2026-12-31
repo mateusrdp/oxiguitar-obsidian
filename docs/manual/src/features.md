@@ -19,6 +19,7 @@ The `browser` stage runs the built plugin inside a note with headings, paragraph
 | MusicXML files | A `musicxml` code block names one, relative to the note, compressed or not; it is drawn and followed as a `.gp` file is. | `musicxml_looks_as_in_oxiguitar`, `what_is_not_musicxml_is_refused_in_words`, `stage:browser` |
 | MusicXML in the note | The same block holds the music itself, with every track that is in it, in the note's own encoding. | `musicxml_looks_as_in_oxiguitar`, `musicxml_in_the_note_is_the_note_s_text`, `stage:browser` |
 | Notes without frets | Get a string and a fret, as in OxiGuitar. | `musicxml_without_frets_is_fingered` |
+| Guitars from MuseScore | Are in the octave guitarists read them in. | `a_guitar_from_musescore_is_in_its_octave` |
 | Bars pasted from OxiGuitar | Pasted into a `musicxml` block, what "Copy as MusicXML" copied is those bars and nothing else, whatever the settings. | `bars_copied_as_musicxml_are_shown_alone`, `stage:browser` |
 | alphaTex in the note | An `alphatex` code block is drawn as a file is, with every track that is written in it; a mistake has its line and column. | `alphatex_looks_as_in_oxiguitar`, `a_mistake_in_alphatex_has_its_place`, `stage:browser` |
 | ABC in the note | An `abc` code block with a tune in it is drawn as OxiGuitar opens it, with every voice and with its frets; notes without a title or a tempo show neither. | `abc_looks_as_in_oxiguitar`, `an_abc_file_follows_the_track_settings_and_a_note_does_not`, `stage:browser` |

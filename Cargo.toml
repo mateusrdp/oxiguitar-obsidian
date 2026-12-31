@@ -30,7 +30,7 @@ oxiguitar-abc = { git = "https://github.com/mateusrdp/oxiguitar-abc", tag = "v1.
 oxiguitar-alphatex = { git = "https://github.com/mateusrdp/oxiguitar-alphatex", tag = "v1.0.0" }
 # The plugin itself, without the feature that makes it one: its reader is not a
 # library of its own, and what this program doesn't call isn't in the module.
-oxiguitar-musicxml-plugin = { git = "https://github.com/mateusrdp/oxiguitar-musicxml", tag = "v1.1.0" }
+oxiguitar-musicxml-plugin = { git = "https://github.com/mateusrdp/oxiguitar-musicxml", tag = "v1.2.0" }
 # Glyph outlines. The version oxiguitar-display takes: its `FontRef` is part
 # of that crate's interface.
 skrifa = "0.42.1"
